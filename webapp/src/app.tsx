@@ -100,10 +100,12 @@ import { applyPolyfills } from "./polyfills";
 import { sendUpdateFeedbackTheme } from "../../react-common/components/controls/Feedback/FeedbackEventListener";
 import { ariaAnnounce } from "./util";
 import { projectToolsPinnedOnLoad, shouldShowProjectTools } from "./projectToolsState";
+import { registerReactExports } from "./reactExports";
 
 pxt.blocks.requirePxtBlockly = () => pxtblockly as any;
 pxt.blocks.requireBlockly = () => Blockly;
 pxt.blocks.registerFieldEditor = (selector, proto, validator) => pxtblockly.registerFieldEditor(selector, proto, validator);
+registerReactExports();
 
 pxsim.util.injectPolyphils();
 applyPolyfills();
