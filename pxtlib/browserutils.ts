@@ -1420,7 +1420,7 @@ namespace pxt.BrowserUtils {
     }
 
     export function setCookieLang(langId: string, docs = false) {
-        if (!pxt.Util.allLanguages[langId]) {
+        if (!pxt.Util.resolveLanguageInfo(langId)) {
             return;
         }
 

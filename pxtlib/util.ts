@@ -1178,18 +1178,7 @@ namespace ts.pxtc.Util {
     };
 
     export function isLocaleEnabled(code: string): boolean {
-        let [lang, baseLang] = normalizeLanguageCode(code);
-        let appTheme = pxt.appTarget.appTheme;
-        if (appTheme && appTheme.availableLocales) {
-            if (appTheme.availableLocales.indexOf(lang) > -1) {
-                return true;
-            }
-            //check for base language if we didn't find the full language. Example: nl for nl-NL
-            if (baseLang && appTheme.availableLocales.indexOf(baseLang) > -1) {
-                return true;
-            }
-        }
-        return false;
+        return isLocaleEnabledWithFallback(code);
     }
 
     interface LocalizationUpdateOptions {
@@ -1247,8 +1236,12 @@ namespace ts.pxtc.Util {
     }
 
     export function downloadTranslationsAsync(targetId: string, baseUrl: string, code: string, live: boolean, translationKind?: TranslationsKind): Promise<pxt.Map<string>> {
+        return downloadTranslationsWithFallbackAsync(targetId, baseUrl, code, live, translationKind, downloadSingleLocaleTranslationsAsync);
+    }
+
+    function downloadSingleLocaleTranslationsAsync(targetId: string, baseUrl: string, code: string, live: boolean, translationKind?: TranslationsKind): Promise<pxt.Map<string>> {
         translationKind = translationKind || TranslationsKind.Editor;
-        code = normalizeLanguageCode(code)[0];
+        if (!code) code = "en";
         if (code === "en-US" || code === "en") // shortcut
             return Promise.resolve(undefined);
 
@@ -1309,7 +1302,7 @@ namespace ts.pxtc.Util {
                 if (errorCount === stringFiles.length || !translations) {
                     // Retry with non-live translations by setting live to false
                     pxt.tickEvent("translations.livetranslationsfailed");
-                    return downloadTranslationsAsync(targetId, baseUrl, code, false, translationKind);
+                    return downloadSingleLocaleTranslationsAsync(targetId, baseUrl, code, false, translationKind);
                 }
 
                 return Promise.resolve(translations);

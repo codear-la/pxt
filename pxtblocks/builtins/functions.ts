@@ -8,6 +8,7 @@ import { cachedBlockInfo, setOutputCheck } from "../loader";
 import { domToWorkspaceNoEvents } from "../importer";
 import { FieldImageNoText } from "../fields/field_imagenotext";
 import { maybeMoveFocusFromButton } from "../utils";
+import { syncBlocklyTranslations } from "../blocklyTranslations";
 
 export function initFunctions() {
     const msg = Blockly.Msg;
@@ -256,6 +257,7 @@ export function initFunctions() {
         option.text = pxt.Util.lf("Create 'call {0}'", functionName);
         return option;
     };
+    syncBlocklyTranslations();
 }
 
 function initReturnStatement(b: Blockly.Block) {

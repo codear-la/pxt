@@ -35,6 +35,7 @@ import * as contextMenu from "./contextMenu";
 import * as external from "./external";
 
 export * from "./breakpointIcon";
+export * from "./blocklyTranslations";
 export { createVariablesFlyoutCategory } from "./builtins/variables";
 
 export {
