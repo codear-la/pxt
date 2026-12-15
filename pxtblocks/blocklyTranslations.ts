@@ -74,6 +74,16 @@ export function syncBlocklyTranslations(): void {
         msg.CLEAN_UP = resolveLocalized("Format Code", "Format code");
         msg.UNDO = resolveLocalized("Undo");
         msg.REDO = resolveLocalized("Redo");
+
+        // Generic override pass for any Blockly.Msg value or key explicitly customized in strings.json
+        for (const key of Object.keys(msg)) {
+            const current = msg[key];
+            if (typeof current === "string" && strings[current] !== undefined) {
+                msg[key] = strings[current];
+            } else if (strings[key] !== undefined) {
+                msg[key] = strings[key];
+            }
+        }
     }
 
     const reg = Blockly?.ContextMenuRegistry?.registry;
