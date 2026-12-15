@@ -43,6 +43,7 @@ import { HIDDEN_CLASS_NAME } from "../../pxtblocks/plugins/flyout/blockInflater"
 import { AIFooter } from "../../react-common/components/controls/AIFooter";
 import { getShortcutKeysShort, LIST_SHORTCUTS_SHORTCUT } from "./shortcut_formatting";
 import { FlyoutButton } from "../../pxtblocks/plugins/flyout/flyoutButton";
+import { installRuntimeBlockOverrides } from "./runtimeBlockOverrides";
 import * as backpack from "./components/backpack/service";
 import { BackpackUserError, backpackUserErrorMessage } from "./components/backpack/errors";
 import { BackpackAssetChoice, chooseBackpackAssetAsync } from "./components/backpack/BackpackAssetChooser";
@@ -1037,6 +1038,7 @@ export class Editor extends toolboxeditor.ToolboxEditor {
         })
 
 
+        installRuntimeBlockOverrides(this);
         if (this.shouldShowCategories()) {
             this.renderToolbox();
         }

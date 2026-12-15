@@ -217,7 +217,44 @@ declare namespace pxt {
         tilesetFieldEditorIdentity?: string; // The qualified name of the API used with the field_tileset field editor. Currently, only for pxt-arcade
         screenSize?: Size;
         bannedCategories?: string[]; // a list of categories to exclude blocks from
+        categories?: Map<RuntimeCategoryOverrideConfig>;
+        blocks?: Map<RuntimeBlockFeatureConfig>;
+        order?: Map<RuntimeCategoryOrderEntry>;
+        hidden?: string[];
+        disabled?: string[];
     }
+
+    interface RuntimeCategoryOverrideConfig {
+        name?: string;
+        block?: string;
+        icon?: string;
+        color?: string;
+        weight?: number;
+        advanced?: boolean;
+        groups?: string[];
+        groupIcons?: string[];
+        groupHelp?: string[];
+        labelLineWidth?: string;
+        subcategories?: string[];
+        removed?: boolean;
+    }
+
+    interface RuntimeBlockFeatureConfig {
+        type?: "block" | "button";
+        label?: string;
+        action?: string;
+        dynamic?: boolean;
+        blockXml?: string;
+        color?: string;
+        weight?: number;
+        group?: string;
+        subcategory?: string;
+        advanced?: boolean;
+        blockHidden?: boolean;
+    }
+
+    type RuntimeCategoryGroupedOrder = Map<string[]>;
+    type RuntimeCategoryOrderEntry = string[] | RuntimeCategoryGroupedOrder;
 
     interface AppSerial {
         useHF2?: boolean;
