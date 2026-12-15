@@ -1198,7 +1198,7 @@ namespace ts.pxtc.Util {
         code = normalizeLanguageCode(code)[0];
         if (code === "en-US")
             code = "en"; // special case for built-in language
-        if (code === userLanguage() || (!isLocaleEnabled(code) && !force)) {
+        if (shouldBypassLocalizationUpdate(code, force)) {
             pxt.debug(`loc: ${code} (using built-in)`)
             return Promise.resolve();
         }
@@ -1209,21 +1209,14 @@ namespace ts.pxtc.Util {
         return downloadTranslationsAsync(targetId, baseUrl, code, liveUpdateStrings,
             ts.pxtc.Util.TranslationsKind.Editor)
             .then((translations) => {
-                if (translations) {
-                    setUserLanguage(code);
-                    pxt.analytics?.addDefaultProperties({ lang: code }); //set the new language in analytics.
-                    setLocalizedStrings(translations);
-                }
+                applyEditorLocalizationTranslations(code, translations);
 
                 // Download api translations
                 return ts.pxtc.Util.downloadTranslationsAsync(
                     targetId, baseUrl, code, liveUpdateStrings,
                     ts.pxtc.Util.TranslationsKind.Apis)
                     .then(trs => {
-                        if (trs) {
-                            ts.pxtc.apiLocalizationStrings = trs;
-                            copySubcategoryStrings(trs);
-                        }
+                        applyApiLocalizationTranslations(code, trs, translations);
                     });
             });
     }
@@ -1242,12 +1235,17 @@ namespace ts.pxtc.Util {
     function downloadSingleLocaleTranslationsAsync(targetId: string, baseUrl: string, code: string, live: boolean, translationKind?: TranslationsKind): Promise<pxt.Map<string>> {
         translationKind = translationKind || TranslationsKind.Editor;
         if (!code) code = "en";
-        if (code === "en-US" || code === "en") // shortcut
-            return Promise.resolve(undefined);
+        const isEnglish = isEnglishLocaleCode(code);
+        if (isEnglish) {
+            live = false;
+        }
 
         let translationsCacheId = `${code}/${live}/${translationKind}`;
         if (translationsCache()[translationsCacheId]) {
             return Promise.resolve(translationsCache()[translationsCacheId]);
+        }
+        if (isEnglish && isKnownEmptyEnglishDownload(translationsCacheId)) {
+            return Promise.resolve(undefined);
         }
 
         let stringFiles: { staticName: string, path: string }[];
@@ -1317,6 +1315,8 @@ namespace ts.pxtc.Util {
                 if (Object.keys(tr).length) {
                     translations = tr;
                     translationsCache()[translationsCacheId] = translations;
+                } else if (isEnglish) {
+                    markEmptyEnglishDownload(translationsCacheId);
                 }
             }, e => {
                 pxt.error('failed to load localizations')

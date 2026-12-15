@@ -685,11 +685,6 @@ namespace ts.pxtc {
     export async function localizeApisAsync(apis: pxtc.ApisInfo, mainPkg: pxt.MainPackage): Promise<pxtc.ApisInfo> {
         const lang = pxtc.Util.userLanguage();
 
-        if (lang == "en") {
-            packageLocalizationStrings = {};
-            return Promise.resolve(cleanLocalizations(apis));
-        }
-
         const langLower = lang.toLowerCase();
         const attrJsLocsKey = langLower + "|jsdoc";
         const attrBlockLocsKey = langLower + "|block";
@@ -698,6 +693,10 @@ namespace ts.pxtc {
         const loc = await mainPkg.localizationStringsAsync(lang);
         if (apiLocalizationStrings)
             Util.jsonMergeFrom(loc, apiLocalizationStrings);
+        if (Util.isEnglishLocaleCode(lang) && Object.keys(loc).length === 0 && !Util.values(apis.byQName).some(fn => !!fn.attributes._translatedLanguageCode)) {
+            packageLocalizationStrings = {};
+            return Promise.resolve(cleanLocalizations(apis));
+        }
         packageLocalizationStrings = loc;
 
         const toLocalize = Util.values(apis.byQName).filter(fn => fn.attributes._translatedLanguageCode !== lang);
