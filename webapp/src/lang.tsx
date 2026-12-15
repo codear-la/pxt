@@ -69,7 +69,7 @@ export class LanguagePicker extends data.Component<ISettingsProps, LanguagesStat
     }
 
     changeLanguage(langId: string) {
-        if (!pxt.Util.allLanguages[langId]) {
+        if (!pxt.Util.resolveLanguageInfo(langId)) {
             return;
         }
 
@@ -120,7 +120,7 @@ export class LanguagePicker extends data.Component<ISettingsProps, LanguagesStat
                 <div id="langmodal">
                     <div id="availablelocales" className="ui cards centered" role="list" aria-label={lf("List of available languages")}>
                         {languageList.map(langId => {
-                            const lang = pxt.Util.allLanguages[langId];
+                            const lang = pxt.Util.resolveLanguageInfo(langId, true);
                             return <LanguageCard
                                 key={langId}
                                 langId={langId}

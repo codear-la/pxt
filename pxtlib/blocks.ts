@@ -447,18 +447,24 @@ namespace pxt.blocks {
     }
 
     let _blockDefinitions: Map<BlockDefinition>;
+    let _blockDefinitionsStrings: pxt.Map<string>;
+    export function clearBlockDefinitionsCache(): void {
+        _blockDefinitions = undefined;
+        _blockDefinitionsStrings = undefined;
+    }
     export function blockDefinitions(): Map<BlockDefinition> {
-        if (!_blockDefinitions) cacheBlockDefinitions();
+        if (!_blockDefinitions || _blockDefinitionsStrings !== Util.getLocalizedStrings()) cacheBlockDefinitions();
         return _blockDefinitions;
     }
 
     export function getBlockDefinition(blockId: string): BlockDefinition {
-        if (!_blockDefinitions) cacheBlockDefinitions();
+        if (!_blockDefinitions || _blockDefinitionsStrings !== Util.getLocalizedStrings()) cacheBlockDefinitions();
         return _blockDefinitions[blockId];
     }
 
     // Resources for built-in and extra blocks
     function cacheBlockDefinitions(): void {
+        _blockDefinitionsStrings = Util.getLocalizedStrings();
         _blockDefinitions = {
             'device_while': {
                 name: Util.lf("a loop that repeats while the condition is true"),

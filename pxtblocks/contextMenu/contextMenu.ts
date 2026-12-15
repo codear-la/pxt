@@ -3,6 +3,7 @@ import * as Blockly from "blockly";
 import { registerWorkspaceItems } from "./workspaceItems";
 import { onWorkspaceContextMenu } from "../external";
 import { registerBlockitems } from "./blockItems";
+import { syncBlocklyTranslations } from "../blocklyTranslations";
 
 let shortcutsInitialized = false;
 export function initContextMenu() {
@@ -24,10 +25,12 @@ export function initContextMenu() {
     msg.DELETE_ALL_BLOCKS = lf("Delete All Blocks");
     msg.HELP = lf("Help");
 
-    if (shortcutsInitialized) return;
-    shortcutsInitialized = true;
-    registerWorkspaceItems();
-    registerBlockitems();
+    if (!shortcutsInitialized) {
+        shortcutsInitialized = true;
+        registerWorkspaceItems();
+        registerBlockitems();
+    }
+    syncBlocklyTranslations();
 }
 
 export function setupWorkspaceContextMenu(workspace: Blockly.WorkspaceSvg) {

@@ -107,6 +107,12 @@ namespace ts.pxtc.Util {
             return [`${langParts[1].toLowerCase()}-${langParts[2].toUpperCase()}`, langParts[1].toLowerCase(),
              `${langParts[1].toLowerCase()}-${langParts[2].toLowerCase()}`];
         } else {
+            const multiParts = /^([a-z]{2,3})[-_](.+)$/i.exec(code);
+            if (multiParts && multiParts[1] && multiParts[2]) {
+                const base = multiParts[1].toLowerCase();
+                const rest = multiParts[2].replace(/_/g, "-");
+                return [`${base}-${rest}`, base, `${base}-${rest.toLowerCase()}`];
+            }
             return [(code || "en").toLowerCase()];
         }
     }
