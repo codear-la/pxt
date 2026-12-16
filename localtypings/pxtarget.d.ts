@@ -149,6 +149,21 @@ declare namespace pxt {
         blockIdMap?: Map<string[]>; // list of target-specific blocks that are "synonyms" (eg. "agentturnright" and "minecraftAgentTurn")
         defaultBadges?: pxt.auth.Badge[];
         noSimShims?: boolean; // skip check for simshims and only build from cpp / user level typescript.
+        languages?: Map<CustomLanguageConfig>;
+    }
+
+    interface CustomLanguageConfig {
+        label?: string;
+        shortLabel?: string;
+        extension?: string;
+        monacoLanguage?: string;
+        icon?: string;
+        ts2lang?: string;
+        lang2ts?: string;
+        readOnly?: boolean;
+        displayMode?: "dropdown" | "tab";
+        downloadExtension?: string;
+        downloadMimeType?: string;
     }
 
     interface BrowserOptions {

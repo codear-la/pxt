@@ -1547,6 +1547,8 @@ export class Editor extends toolboxeditor.ToolboxEditor {
 
                 let ext = file.getExtension()
                 if (modeMap.hasOwnProperty(ext)) mode = modeMap[ext]
+                const customLang = pxt.customLanguages.getCustomLanguageByExtension(ext);
+                if (customLang?.monacoLanguage) mode = customLang.monacoLanguage as pxt.editor.FileType;
                 this.fileType = mode
 
                 const readOnly = file.isReadonly() || pxt.shell.isReadOnly() || this.isDebugging();
