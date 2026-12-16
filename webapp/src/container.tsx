@@ -19,6 +19,7 @@ import { MenuDropdown, MenuItem } from "../../react-common/components/controls/M
 import { ThemeManager } from "../../react-common/components/theming/themeManager";
 import { ProjectTools } from "./components/projectTools/index";
 import { PROJECT_TOOLS_LAUNCHER_ID } from "./projectToolsState";
+import { renderCustomLanguagesEditorSelector } from "./customLanguages";
 
 // common menu items -- do not remove
 // lf("About")
@@ -742,6 +743,9 @@ export class EditorSelector extends data.Component<IEditorSelectorProps, {}> {
     }
 
     renderCore() {
+        if (pxt.customLanguages.hasCustomLanguages()) {
+            return renderCustomLanguagesEditorSelector(this.props);
+        }
         const { python, sandbox, headless, languageRestriction, parent } = this.props;
         const dropdownActive = python && (parent.isJavaScriptActive() || parent.isPythonActive());
         const tsOnly = languageRestriction === pxt.editor.LanguageRestriction.JavaScriptOnly;

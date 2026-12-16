@@ -32,6 +32,7 @@ import * as gitfs from './gitfs';
 import * as crowdin from './crowdin';
 import * as youtube from './youtube';
 import { SUB_WEBAPPS } from './subwebapp';
+import * as customLanguagesBuild from './customLanguagesBuild';
 
 const rimraf: (f: string, opts: any, cb: (err: Error, res: any) => void) => void = require('rimraf');
 
@@ -1662,6 +1663,7 @@ export async function internalBuildTargetAsync(options: BuildTargetOptions = {})
     await buildEditorExtensionAsync("editor", "extendEditor");
     await buildEditorExtensionAsync("fieldeditors", "extendFieldEditors");
     await buildEditorExtensionAsync("scriptPage", "extendScriptPage");
+    await customLanguagesBuild.buildCustomLanguagesAsync(dirsToWatch);
     await buildFolderAsync('server', true, 'server');
 
     function inCommonPkg(p: string) {

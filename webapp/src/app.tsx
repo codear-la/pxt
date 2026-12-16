@@ -101,6 +101,7 @@ import { sendUpdateFeedbackTheme } from "../../react-common/components/controls/
 import { ariaAnnounce } from "./util";
 import { projectToolsPinnedOnLoad, shouldShowProjectTools } from "./projectToolsState";
 import { registerReactExports } from "./reactExports";
+import { initCustomLanguagesAsync, isAnyCustomLanguageFileActive } from "./customLanguages";
 
 pxt.blocks.requirePxtBlockly = () => pxtblockly as any;
 pxt.blocks.requireBlockly = () => Blockly;
@@ -5935,7 +5936,7 @@ export class ProjectView
         // don't show in sandbox or is blocks editor or previous editor is blocks or assets editor
         const showFileList = !sandbox && !inTutorial && !this.isAssetsActive()
             && !(isBlocks
-                || (pkg.mainPkg && pkg.mainPkg.config && (pkg.mainPkg.config.preferredEditor == pxt.BLOCKS_PROJECT_NAME)));
+                || (!isAnyCustomLanguageFileActive(this) && pkg.mainPkg && pkg.mainPkg.config && (pkg.mainPkg.config.preferredEditor == pxt.BLOCKS_PROJECT_NAME)));
         const hasIdentity = pxt.auth.hasIdentity();
         return (
             <div id='root' className={rootClasses} style={rootStyle}>
@@ -6827,7 +6828,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             render(); // this sets theEditor
             if (state)
                 theEditor.setState({ editorState: state });
-            return initExtensionsAsync(); // need to happen before cmd init
+            return initCustomLanguagesAsync(theEditor).then(() => initExtensionsAsync()); // need to happen before cmd init
         })
         .then(() => cmds.initAsync())
         .then(() => {
