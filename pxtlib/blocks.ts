@@ -746,6 +746,16 @@ namespace pxt.blocks {
                     LISTS_CREATE_WITH_ITEM_TITLE: Util.blf("value")
                 }
             },
+            'lists_create_empty': {
+                name: Util.lf("create an empty array"),
+                tooltip: Util.lf("Creates a new empty array."),
+                url: '/reference/arrays/create',
+                category: 'arrays',
+                blockTextSearch: "LISTS_CREATE_EMPTY_TITLE",
+                block: {
+                    LISTS_CREATE_EMPTY_TITLE: Util.blf("empty array")
+                }
+            },
             'lists_length': {
                 name: Util.lf("array length"),
                 tooltip: Util.lf("Returns the number of items in an array."),

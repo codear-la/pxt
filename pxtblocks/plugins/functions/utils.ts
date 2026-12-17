@@ -366,7 +366,7 @@ export function getShadowBlockInfoFromType_(argumentType: string, ws: Blockly.Wo
         case "Array":
             shadowType = "variables_get";
             fieldName = "VAR";
-            fieldValue = Blockly.Variables.getOrCreateVariablePackage(ws, null, "list", "").getId();
+            fieldValue = Blockly.Variables.getOrCreateVariablePackage(ws, null, pxt.Util.rlf("{id:var}list") || "list", "").getId();
             break;
         default:
             // This is probably a custom type. Use a variable as the shadow.

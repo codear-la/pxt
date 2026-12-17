@@ -3,6 +3,7 @@ import { BuiltinCategoryDefinition, BlockDefinition, CategoryNameID } from "./to
 import * as blocks from "./blocks";
 import * as Blockly from "blockly";
 import * as pxtblockly from "../../pxtblocks";
+import { getArrayCreateSnippets } from "./arraySnippets";
 
 import ToolboxBlockDefinition = pxt.editor.ToolboxBlockDefinition;
 import ToolboxCategoryDefinition = pxt.editor.ToolboxCategoryDefinition;
@@ -524,75 +525,7 @@ function cachedBuiltinCategories(): pxt.Map<BuiltinCategoryDefinition> {
             name: lf("{id:category}Arrays"),
             nameid: CategoryNameID.Arrays,
             blocks: [
-                {
-                    name: "lists_create_with",
-                    snippetName: "create array",
-                    attributes: {
-                        blockId: "lists_create_with",
-                        group: "Create",
-                        weight: 90
-                    },
-                    blockXml: `<block type="variables_set" gap="8">
-                        <field name="VAR" variabletype="">${lf("{id:var}list")}</field>
-                        <value name="VALUE">
-                            <block type="lists_create_with">
-                                <mutation items="2"></mutation>
-                                <value name="ADD0">
-                                    <shadow type="math_number">
-                                        <field name="NUM">0</field>
-                                    </shadow>
-                                </value>
-                                <value name="ADD1">
-                                    <shadow type="math_number">
-                                        <field name="NUM">1</field>
-                                    </shadow>
-                                </value>
-                            </block>
-                        </value>
-                    </block>`
-                }, {
-                    name: "lists_create_with",
-                    snippetName: "create array",
-                    attributes: {
-                        blockId: "lists_create_with",
-                        group: "Create",
-                        weight: 89
-                    },
-                    blockXml: `<block type="variables_set">
-                        <field name="VAR" variabletype="">${lf("{id:var}text list")}</field>
-                        <value name="VALUE">
-                            <block type="lists_create_with">
-                                <mutation items="3"></mutation>
-                                <value name="ADD0">
-                                    <shadow type="text">
-                                        <field name="TEXT">${lf("a")}</field>
-                                    </shadow>
-                                </value>
-                                <value name="ADD1">
-                                    <shadow type="text">
-                                        <field name="TEXT">${lf("b")}</field>
-                                    </shadow>
-                                </value>
-                                <value name="ADD2">
-                                    <shadow type="text">
-                                        <field name="TEXT">${lf("c")}</field>
-                                    </shadow>
-                                </value>
-                            </block>
-                        </value>
-                    </block>`
-                }, {
-                    name: "lists_create_with",
-                    snippetName: "create array",
-                    attributes: {
-                        blockId: "lists_create_with",
-                        group: "Create",
-                        weight: 5
-                    },
-                    blockXml: `<block type="lists_create_with">
-                        <mutation items="0"></mutation>
-                    </block>`
-                },
+                ...getArrayCreateSnippets(),
                 {
                     name: "lists_index_get",
                     snippetName: "array get value",
