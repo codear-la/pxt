@@ -179,14 +179,20 @@ export function createShadowValue(info: pxtc.BlocksInfo, p: pxt.blocks.BlockPara
             value = document.createTextNode((defaultValue || typeInfo.defaultValue).toUpperCase())
         }
         else {
-            value = document.createTextNode(defaultValue || typeInfo.defaultValue)
+            const rawVal = defaultValue || typeInfo.defaultValue;
+            const displayVal = (shadowId === "variables_get" && !(pxt.appTarget?.runtime?.pureArrayCreateBlocks === false))
+                ? (pxt.Util.rlf(`{id:var}${rawVal}`) || rawVal)
+                : rawVal;
+            value = document.createTextNode(displayVal)
         }
 
         field.appendChild(value);
     }
     else if (defaultValue) {
         const field = document.createElement("field");
-        field.textContent = defaultValue;
+        field.textContent = (isVariable && !(pxt.appTarget?.runtime?.pureArrayCreateBlocks === false))
+            ? (pxt.Util.rlf(`{id:var}${defaultValue}`) || defaultValue)
+            : defaultValue;
 
         if (isVariable) {
             field.setAttribute("name", "VAR");

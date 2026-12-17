@@ -229,6 +229,7 @@ declare namespace pxt {
         constantsBlocks?: boolean; // defaults to true; set to false to opt out of constant_definition and constants_get
         separateProceduresAndFunctions?: boolean; // defaults to true; set to false to opt out of separated procedures and functions
         forLoopWithStartAndStep?: boolean; // defaults to true; set to false to opt out of FROM start index and BY step mutator on pxt_controls_for
+        pureArrayCreateBlocks?: boolean; // defaults to true; set to false to opt out of pure expression lists_create_with / lists_create_empty snippets
         extraBlocks?: BlockToolboxDefinition[];  // deprecated
         assetExtensions?: string[];
         palette?: string[];
