@@ -616,6 +616,7 @@ function compileControlsFor(e: Environment, b: Blockly.Block, comments: string[]
     let bBy = getInputTargetBlock(e, b, "BY");
     let bFrom = getInputTargetBlock(e, b, "FROM");
     let incOne = !bBy || (bBy.type.match(/^math_number/) && extractNumber(bBy) == 1)
+    let isNegStep = !!(bBy && bBy.type.match(/^math_number/) && extractNumber(bBy) < 0);
 
     let binding = lookup(e, b, getLoopVariableField(e, b).getField("VAR").getText());
 
@@ -623,7 +624,7 @@ function compileControlsFor(e: Environment, b: Blockly.Block, comments: string[]
         pxt.blocks.mkText("for (let " + binding.escapedName + " = "),
         bFrom ? compileExpression(e, bFrom, comments) : pxt.blocks.mkText("0"),
         pxt.blocks.mkText("; "),
-        pxt.blocks.mkInfix(pxt.blocks.mkText(binding.escapedName), "<=", compileExpression(e, bTo, comments)),
+        pxt.blocks.mkInfix(pxt.blocks.mkText(binding.escapedName), isNegStep ? ">=" : "<=", compileExpression(e, bTo, comments)),
         pxt.blocks.mkText("; "),
         incOne ? pxt.blocks.mkText(binding.escapedName + "++") : pxt.blocks.mkInfix(pxt.blocks.mkText(binding.escapedName), "+=", compileExpression(e, bBy, comments)),
         pxt.blocks.mkText(")"),

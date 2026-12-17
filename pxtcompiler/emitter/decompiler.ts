@@ -1843,7 +1843,11 @@ ${output}</xml>`;
 
             let r: StatementNode;
 
-            if (condition.operatorToken.kind === SK.LessThanToken && !checkForVariableUsages(n.statement)) {
+            const useRepeatBlock = isForLoopWithStartAndStepDecompilerEnabled()
+                ? canDecompileAsRepeatLoop(n, checkForVariableUsages(n.statement))
+                : (condition.operatorToken.kind === SK.LessThanToken && !checkForVariableUsages(n.statement));
+
+            if (useRepeatBlock) {
                 r = mkStmt("controls_repeat_ext", n);
                 r.fields = [];
                 r.inputs = [getValue("TIMES", condition.right, wholeNumberType)];
@@ -1856,7 +1860,13 @@ ${output}</xml>`;
                 r.handlers = [];
                 r.inputs = [getDraggableVariableBlock("VAR", renamed)];
 
-                if (condition.operatorToken.kind === SK.LessThanToken) {
+                if (isForLoopWithStartAndStepDecompilerEnabled()) {
+                    populateEnhancedForInputs(
+                        r, n, unwrapNode, mkExpr, mkValue, getValue, getField,
+                        getNumericLiteral, negateNumericNode, numberType, wholeNumberType
+                    );
+                }
+                else if (condition.operatorToken.kind === SK.LessThanToken) {
                     const unwrappedRightSide = unwrapNode(condition.right);
                     if (unwrappedRightSide.kind === SK.NumericLiteral) {
                         const decrementedValue = parseFloat((unwrappedRightSide as LiteralExpression).text) - 1;
@@ -2731,6 +2741,9 @@ ${output}</xml>`;
         return Util.lf("Unsupported statement in block: {0}", SK[node.kind]);
 
         function checkForStatement(n: ts.ForStatement) {
+            if (isForLoopWithStartAndStepDecompilerEnabled()) {
+                return checkEnhancedForStatement(n, node => checkExpression(node, env));
+            }
             if (!n.initializer || !n.incrementor || !n.condition) {
                 return Util.lf("for loops must have an initializer, incrementor, and condition");
             }

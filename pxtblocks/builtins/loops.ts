@@ -3,6 +3,7 @@
 import * as Blockly from "blockly";
 import { installBuiltinHelpInfo, setBuiltinHelpInfo, setHelpResources } from "../help";
 import { setDuplicateOnDrag } from "../plugins/duplicateOnDrag";
+import { initEnhancedControlsFor } from "../plugins/loops/forLoopWithStep";
 
 export function initLoops() {
     const msg = Blockly.Msg;
@@ -49,6 +50,9 @@ export function initLoops() {
          * @this Blockly.Block
          */
         init: function () {
+            if (initEnhancedControlsFor(this, pxtControlsForId, pxtControlsForDef)) {
+                return;
+            }
             this.jsonInit({
                 "message0": pxtControlsForDef.block["message0"],
                 "args0": [

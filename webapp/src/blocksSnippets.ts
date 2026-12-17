@@ -59,7 +59,12 @@ function cachedBuiltinCategories(): pxt.Map<BuiltinCategoryDefinition> {
                             <field name="VAR">${lf("{id:var}index")}</field>
                             <mutation duplicateondrag="true"></mutation>
                         </block>
-                    </value>
+                    </value>${!pxt.appTarget?.runtime || pxt.appTarget.runtime.forLoopWithStartAndStep !== false ? `
+                    <value name="FROM">
+                        <shadow type="math_number">
+                            <field name="NUM">0</field>
+                        </shadow>
+                    </value>` : ""}
                     <value name="TO">
                         <shadow type="math_whole_number">
                             <field name="NUM">4</field>
