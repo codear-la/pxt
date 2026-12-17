@@ -225,6 +225,7 @@ declare namespace pxt {
         pauseUntilBlock?: BlockOptions;
         breakBlock?: boolean;
         continueBlock?: boolean;
+        ifExpressionBlock?: boolean; // defaults to true; set to false to opt out of controls_if_expr
         extraBlocks?: BlockToolboxDefinition[];  // deprecated
         assetExtensions?: string[];
         palette?: string[];

@@ -66,6 +66,10 @@ namespace pxt.blocks {
         return mkNode(NT.Infix, op, child0 == null ? [child1] : [child0, child1])
     }
 
+    export function mkConditional(cond: JsNode, whenTrue: JsNode, whenFalse: JsNode) {
+        return mkNode(NT.Infix, "?", [cond, whenTrue, whenFalse])
+    }
+
     export function mkText(s: string) {
         return mkPrefix(s, [])
     }
@@ -317,6 +321,15 @@ namespace pxt.blocks {
                     pushOp(e.op)
                     rec(e.children[0], infixPri)
                     r.push(e.children[0])
+                } else if (e.children.length == 3 && e.op == "?") {
+                    rec(e.children[0], infixPri + 0.1)
+                    r.push(e.children[0])
+                    pushOp(" ? ")
+                    rec(e.children[1], infixPri + 0.1)
+                    r.push(e.children[1])
+                    pushOp(" : ")
+                    rec(e.children[2], infixPri)
+                    r.push(e.children[2])
                 } else {
                     let bindLeft = infixPri != 3 && e.op != "**"
                     let letType: string = undefined;

@@ -13,6 +13,7 @@ import { CommonFunctionBlock } from "../plugins/functions/commonFunctionMixin";
 import { getContainingFunction } from "../plugins/duplicateOnDrag";
 import { FUNCTION_DEFINITION_BLOCK_TYPE } from "../plugins/functions/constants";
 import { COLOR_NUMBER_BLOCK_TYPE, COLOR_PICKER_BLOCK_TYPE, COLOR_STRING_BLOCK_TYPE } from "../plugins/colorpicker";
+import { compileControlsIfExpr } from "./ifExpressionCompiler";
 
 
 interface Rect {
@@ -454,6 +455,8 @@ export function compileExpression(e: Environment, b: Blockly.Block, comments: st
             expr = compileBoolean(e, b, comments); break;
         case "logic_negate":
             expr = compileNot(e, b, comments); break;
+        case "controls_if_expr":
+            expr = compileControlsIfExpr(e, b, comments, compileExpression); break;
         case "variables_get":
         case "variables_get_reporter":
             expr = compileVariableGet(e, b); break;

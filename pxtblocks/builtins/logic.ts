@@ -55,4 +55,5 @@ export function initLogic() {
     msg.LOGIC_BOOLEAN_TRUE = logicBooleanDef.block["LOGIC_BOOLEAN_TRUE"];
     msg.LOGIC_BOOLEAN_FALSE = logicBooleanDef.block["LOGIC_BOOLEAN_FALSE"];
     installBuiltinHelpInfo(logicBooleanId);
+    installBuiltinHelpInfo("controls_if_expr");
 }
