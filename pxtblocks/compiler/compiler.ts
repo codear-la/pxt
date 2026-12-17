@@ -14,6 +14,7 @@ import { getContainingFunction } from "../plugins/duplicateOnDrag";
 import { FUNCTION_DEFINITION_BLOCK_TYPE } from "../plugins/functions/constants";
 import { COLOR_NUMBER_BLOCK_TYPE, COLOR_PICKER_BLOCK_TYPE, COLOR_STRING_BLOCK_TYPE } from "../plugins/colorpicker";
 import { compileControlsIfExpr } from "./ifExpressionCompiler";
+import { compileConstantDefinition } from "./constantsCompiler";
 
 
 interface Rect {
@@ -49,6 +50,9 @@ export function compileAsync(b: Blockly.Workspace, blockInfo: pxtc.BlocksInfo, o
 }
 
 function eventWeight(b: Blockly.Block, e: Environment) {
+    if (b.type === "constant_definition") {
+        return -1000000;
+    }
     if (b.type === ts.pxtc.ON_START_TYPE) {
         return 0;
     }
@@ -294,6 +298,8 @@ function updateDisabledBlocks(e: Environment, allBlocks: Blockly.Block[], topBlo
         // multiple calls allowed
         if (b.type == ts.pxtc.ON_START_TYPE)
             flagDuplicate(ts.pxtc.ON_START_TYPE, b);
+        else if (b.type === "constant_definition")
+            flagDuplicate("constant:" + (b.getField("VAR")?.getText() || ""), b);
         else if (isFunctionDefinition(b) || call && call.attrs.blockAllowMultiple && !(call.attrs.handlerStatement || call.attrs.forceStatement)) return;
         // is this an event?
         else if (call && call.hasHandler && !(call.attrs.handlerStatement || call.attrs.forceStatement)) {
@@ -337,6 +343,9 @@ function compileStatementBlock(e: Environment, b: Blockly.Block): pxt.blocks.JsN
         case 'pxt_controls_for_of':
         case 'controls_for_of':
             r = compileControlsForOf(e, b, comments);
+            break;
+        case 'constant_definition':
+            r = [compileConstantDefinition(e, b, comments, compileExpression)];
             break;
         case 'variables_set':
             r = [compileSet(e, b, comments)];
@@ -459,6 +468,7 @@ export function compileExpression(e: Environment, b: Blockly.Block, comments: st
             expr = compileControlsIfExpr(e, b, comments, compileExpression); break;
         case "variables_get":
         case "variables_get_reporter":
+        case "constants_get":
             expr = compileVariableGet(e, b); break;
         case "text":
         case COLOR_STRING_BLOCK_TYPE:
@@ -885,7 +895,7 @@ function mkVariableDeclaration(v: VarInfo, blockInfo: pxtc.BlocksInfo) {
         else
             tp = ": " + tpname
     }
-    return pxt.blocks.mkStmt(pxt.blocks.mkText("let " + v.escapedName + tp + " = "), defl)
+    return pxt.blocks.mkStmt(pxt.blocks.mkText((v.isConstant ? "const " : "let ") + v.escapedName + tp + " = "), defl)
 }
 
 function groupWorkspaceComments(blocks: Blockly.BlockSvg[], comments: Blockly.comments.RenderedWorkspaceComment[]): CommentMap {

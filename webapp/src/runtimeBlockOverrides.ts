@@ -202,6 +202,14 @@ function executeBuiltinOrCustomButtonAction(action: string, blockId: string, fea
         return;
     }
 
+    if (action === "create_constant" || action === "CREATE_CONSTANT") {
+        const activeTreeRow = editor.__lastFlyoutTreeRow;
+        pxtblockly.promptCreateConstant?.(workspace, () => {
+            pxt.runtimeOverrides.refreshActiveFlyout(editor, activeTreeRow);
+        });
+        return;
+    }
+
     const existingCb = typeof workspace.getButtonCallback === "function"
         ? workspace.getButtonCallback(action)
         : undefined;

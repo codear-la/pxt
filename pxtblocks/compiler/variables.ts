@@ -6,6 +6,7 @@ import * as Blockly from "blockly";
 import { Scope, Environment, BlockDeclarationType, VarInfo, GrayBlockStatement } from "./environment";
 import { getDeclaredVariables, mkPoint } from "./typeChecker";
 import { forEachChildExpression, forEachStatementInput } from "./util";
+import { getConstantVarKey } from "./constantsCompiler";
 
 
 export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
@@ -49,6 +50,7 @@ export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
 
     Object.keys(topScope.declaredVars).forEach(varName => {
         const varID = topScope.declaredVars[varName];
+        if (varID.isConstant) return;
         delete topScope.declaredVars[varName];
         const declaringScope = findCommonScope(topScope, varID.id) || topScope;
         declaringScope.declaredVars[varName] = varID;
@@ -72,6 +74,17 @@ export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
             const info = findOrDeclareVariable(name, currentScope);
             currentScope.assignedVars.push(info.id);
             currentScope.referencedVars.push(info.id);
+        }
+        else if (block.type === "constants_get") {
+            const name = block.getField("VAR").getText();
+            const info = findOrDeclareConstant(name);
+            currentScope.referencedVars.push(info.id);
+        }
+        else if (block.type === "constant_definition") {
+            const name = block.getField("VAR").getText();
+            const info = findOrDeclareConstant(name);
+            topScope.assignedVars.push(info.id);
+            topScope.referencedVars.push(info.id);
         }
         else if (block.type === pxtc.TS_STATEMENT_TYPE) {
             const declaredVars: string = (block as GrayBlockStatement).declaredVariables
@@ -165,6 +178,19 @@ export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
             return scope.declaredVars[name];
         }
     }
+
+    function findOrDeclareConstant(name: string): VarInfo {
+        const key = getConstantVarKey(name);
+        if (!topScope.declaredVars[key]) {
+            topScope.declaredVars[key] = {
+                name,
+                type: mkPoint(null),
+                id: id++,
+                isConstant: true
+            };
+        }
+        return topScope.declaredVars[key];
+    }
 }
 
 function markDeclarationLocations(scope: Scope, e: Environment) {
@@ -234,23 +260,23 @@ function assignedWithinScope(scope: Scope, varID: number) {
 }
 
 function escapeVariables(current: Scope, e: Environment) {
-    for (const varName of Object.keys(current.declaredVars)) {
-        const info = current.declaredVars[varName];
-        if (!info.escapedName) info.escapedName = escapeVarName(varName);
+    for (const varKey of Object.keys(current.declaredVars)) {
+        const info = current.declaredVars[varKey];
+        if (!info.escapedName) info.escapedName = escapeVarName(info.name, varKey);
     }
 
     current.children.forEach(c => escapeVariables(c, e));
 
 
-    function escapeVarName(originalName: string): string {
+    function escapeVarName(originalName: string, currentKey: string): string {
         if (!originalName) return '_';
 
         let n = ts.pxtc.escapeIdentifier(originalName);
 
-        if (e.renames.takenNames[n] || nameIsTaken(n, current, originalName)) {
+        if (e.renames.takenNames[n] || nameIsTaken(n, current, originalName, currentKey)) {
             let i = 2;
 
-            while (e.renames.takenNames[n + i] || nameIsTaken(n + i, current, originalName)) {
+            while (e.renames.takenNames[n + i] || nameIsTaken(n + i, current, originalName, currentKey)) {
                 i++;
             }
 
@@ -260,14 +286,14 @@ function escapeVariables(current: Scope, e: Environment) {
         return n;
     }
 
-    function nameIsTaken(name: string, scope: Scope, originalName: string): boolean {
+    function nameIsTaken(name: string, scope: Scope, originalName: string, currentKey: string): boolean {
         if (scope) {
-            for (const varName of Object.keys(scope.declaredVars)) {
-                const info = scope.declaredVars[varName];
-                if ((originalName !== info.name || info.name !== info.escapedName) && info.escapedName === name)
+            for (const varKey of Object.keys(scope.declaredVars)) {
+                const info = scope.declaredVars[varKey];
+                if ((varKey !== currentKey || originalName !== info.name || info.name !== info.escapedName) && info.escapedName === name)
                     return true;
             }
-            return nameIsTaken(name, scope.parent, originalName);
+            return nameIsTaken(name, scope.parent, originalName, currentKey);
         }
 
         return false;

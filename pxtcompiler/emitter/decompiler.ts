@@ -78,6 +78,7 @@ namespace ts.pxtc.decompiler {
         declaredFunctions: pxt.Map<ts.FunctionDeclaration>;
         functionParamIds: pxt.Map<pxt.Map<string>>; // Maps a function name to a map of paramName => paramId
         declaredEnums: pxt.Map<boolean>;
+        declaredConstants: pxt.Map<boolean>;
         declaredKinds?: pxt.Map<KindDeclarationInfo>;
         tileset: pxt.sprite.legacy.LegacyTileInfo[];
         attrs: (c: pxtc.CallInfo) => pxtc.CommentAttrs;
@@ -170,6 +171,7 @@ namespace ts.pxtc.decompiler {
         kind: "field";
         name: string;
         value: string | number;
+        attributes?: pxt.Map<string>;
     }
 
     interface ValueNode extends BlocklyNode {
@@ -390,6 +392,7 @@ namespace ts.pxtc.decompiler {
             blocks: blocksInfo,
             declaredFunctions: {},
             declaredEnums: {},
+            declaredConstants: {},
             declaredKinds: {},
             functionParamIds: {},
             attrs: attrs,
@@ -423,6 +426,10 @@ namespace ts.pxtc.decompiler {
         const checkTopNode = (topLevelNode: Node) => {
             if (topLevelNode.kind === SK.FunctionDeclaration && !checkStatement(topLevelNode, env, false, true)) {
                 env.declaredFunctions[getVariableName((topLevelNode as ts.FunctionDeclaration).name)] = topLevelNode as ts.FunctionDeclaration;
+            }
+            else if (isConstVariableStatement(topLevelNode)) {
+                collectTopLevelConstants(topLevelNode, env.declaredConstants, n => !checkStatement(n, env, false, true), getVariableName)
+                    .forEach(constName => enumMembers.push({ name: constName, type: "constant" }));
             }
             else if (topLevelNode.kind === SK.EnumDeclaration && !checkStatement(topLevelNode, env, false, true)) {
                 const enumName = (topLevelNode as EnumDeclaration).name.text;
@@ -829,7 +836,10 @@ ${output}</xml>`;
         }
 
         function emitFieldNode(n: FieldNode) {
-            write(`<field name="${U.htmlEscape(n.name)}">${U.htmlEscape(n.value.toString())}</field>`);
+            const extraAttrs = n.attributes
+                ? Object.keys(n.attributes).map(k => ` ${U.htmlEscape(k)}="${U.htmlEscape(n.attributes[k])}"`).join("")
+                : "";
+            write(`<field name="${U.htmlEscape(n.name)}"${extraAttrs}>${U.htmlEscape(n.value.toString())}</field>`);
         }
 
         function emitHandler(h: Handler) {
@@ -1084,6 +1094,9 @@ ${output}</xml>`;
 
             if (localReporterArg) {
                 return getDraggableReporterBlock(name, localReporterArg.type, false);
+            } else if (env.declaredConstants[name]) {
+                trackVariableUsage(name, ReferenceType.InBlocksOnly);
+                return getFieldBlock("constants_get", "VAR", name, false, { variabletype: "constant" });
             } else {
                 trackVariableUsage(name, ReferenceType.InBlocksOnly);
                 return getFieldBlock("variables_get", "VAR", name);
@@ -1102,9 +1115,9 @@ ${output}</xml>`;
             return getFieldBlock("logic_boolean", "BOOL", value ? "TRUE" : "FALSE");
         }
 
-        function getFieldBlock(type: string, fieldName: string, value: string, isShadow?: boolean): ExpressionNode {
+        function getFieldBlock(type: string, fieldName: string, value: string, isShadow?: boolean, fieldAttributes?: pxt.Map<string>): ExpressionNode {
             const r = mkExpr(type, null);
-            r.fields = [getField(fieldName, value)];
+            r.fields = [getField(fieldName, value, fieldAttributes)];
             r.isShadow = isShadow;
             return r;
         }
@@ -1141,11 +1154,12 @@ ${output}</xml>`;
             return reporterShadowBlock;
         }
 
-        function getField(name: string, value: string): FieldNode {
+        function getField(name: string, value: string, attributes?: pxt.Map<string>): FieldNode {
             return {
                 kind: "field",
                 name,
                 value,
+                attributes,
             };
         }
 
@@ -2511,6 +2525,7 @@ ${output}</xml>`;
             for (let i = statements.length - 1; i >= 0; i--) {
                 const statement = statements[i];
                 if ((statement.kind === SK.FunctionDeclaration ||
+                    (topLevel && isConstantsDecompilerEnabled() && isConstVariableStatement(statement)) ||
                     (statement.kind == SK.ExpressionStatement && isEventExpression(statement as ts.ExpressionStatement))) &&
                     !checkStatement(statement, env, false, topLevel)) {
                     eventStatements.unshift(statement)
@@ -2523,6 +2538,14 @@ ${output}</xml>`;
             const compiledEvents: StatementNode[] = [];
             const keyMap: {[index: string]: boolean} = {};
             for (const statement of eventStatements) {
+                if (isConstVariableStatement(statement)) {
+                    U.pushRange(compiledEvents, decompileTopLevelConstStatement(
+                        statement, mkStmt, getValue, getField, getVariableName,
+                        name => trackVariableUsage(name, ReferenceType.InBlocksOnly),
+                        getNodeComments, numberType
+                    ));
+                    continue;
+                }
                 const key = statement.kind === SK.FunctionDeclaration ? undefined : getCallKey(statement as ExpressionStatement);
 
                 if (key && keyMap[key]) {
@@ -2651,7 +2674,7 @@ ${output}</xml>`;
             case SK.ExpressionStatement:
                 return checkStatement((node as ts.ExpressionStatement).expression, env, asExpression, topLevel);
             case SK.VariableStatement:
-                return checkVariableStatement(node as ts.VariableStatement, env);
+                return checkVariableStatement(node as ts.VariableStatement, env, topLevel);
             case SK.CallExpression:
                 return checkCall(node as ts.CallExpression, env, asExpression, topLevel);
             case SK.VariableDeclaration:
@@ -2763,6 +2786,9 @@ ${output}</xml>`;
                 }
             }
             else if (n.left.kind === SK.Identifier) {
+                if (isUnshadowedConstant((n.left as ts.Identifier).text, env.declaredConstants, env.localReporters)) {
+                    return Util.lf("Cannot assign to a constant");
+                }
                 switch (n.operatorToken.kind) {
                     case SK.EqualsToken:
                         return checkExpression(n.right, env);
@@ -2803,6 +2829,9 @@ ${output}</xml>`;
             if (n.operand.kind != SK.Identifier) {
                 return Util.lf("-- and ++ may only be used on an identifier")
             }
+            if (isUnshadowedConstant((n.operand as ts.Identifier).text, env.declaredConstants, env.localReporters)) {
+                return Util.lf("Cannot assign to a constant");
+            }
 
             if (n.operator !== SK.PlusPlusToken && n.operator !== SK.MinusMinusToken) {
                 return Util.lf("Only ++ and -- supported as prefix or postfix unary operators in a statement");
@@ -2827,7 +2856,9 @@ ${output}</xml>`;
             return check;
         }
 
-        function checkVariableStatement(n: ts.VariableStatement, env: DecompilerEnv) {
+        function checkVariableStatement(n: ts.VariableStatement, env: DecompilerEnv, topLevel = false) {
+            const constErr = checkConstVariableStatement(n, topLevel);
+            if (constErr) return constErr;
             for (const declaration of n.declarationList.declarations) {
                 const res = checkVariableDeclaration(declaration, env);
                 if (res) {
@@ -3406,6 +3437,9 @@ ${output}</xml>`;
     }
 
     function isAutoDeclaration(decl: VariableDeclaration) {
+        if (isConstantsDecompilerEnabled() && isConstVariableDeclaration(decl)) {
+            return false;
+        }
         if (decl.initializer) {
             if (decl.initializer.kind === SyntaxKind.NullKeyword || decl.initializer.kind === SyntaxKind.FalseKeyword || isDefaultArray(decl.initializer)) {
                 return true

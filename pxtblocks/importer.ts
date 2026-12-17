@@ -396,7 +396,7 @@ export function patchShadows(root: Element, inShadow: boolean) {
                     root.appendChild(mutation);
                 }
             }
-            else if (type === "variables_get" || hasNonShadowChild(root)) {
+            else if (type === "variables_get" || type === "constants_get" || hasNonShadowChild(root)) {
                 root = promoteShadow(root);
             }
         }

@@ -697,6 +697,24 @@ namespace pxt.blocks {
                     VARIABLES_SET: Util.blf("set %1 to %2")
                 }
             },
+            'constants_get': {
+                name: Util.lf("get the value of a constant"),
+                tooltip: Util.lf("Returns the value of this constant."),
+                url: '/blocks/variables',
+                category: 'variables',
+                block: {
+                    VARIABLES_GET_CREATE_SET: Util.blf("Create 'set %1'")
+                }
+            },
+            'constant_definition': {
+                name: Util.lf("define the value of a constant"),
+                tooltip: Util.lf("Defines this constant to be equal to the input."),
+                url: '/blocks/variables/assign',
+                category: 'variables',
+                block: {
+                    CONSTANT_DEFINITION: Util.blf("set %1 to %2")
+                }
+            },
             'controls_if': {
                 name: Util.lf("a conditional statement"),
                 tooltip: {

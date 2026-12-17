@@ -1,4 +1,5 @@
 import * as Blockly from "blockly";
+import { customizeConstantVariableDropdown, handleConstantFieldVariableSelection } from "../../builtins/constants";
 
 /**
  * This is the same as the Blockly variable field but with the addition
@@ -19,7 +20,7 @@ export class FieldVariable extends Blockly.FieldVariable {
             Blockly.FieldDropdown.SEPARATOR
         );
 
-        return options;
+        return customizeConstantVariableDropdown(this, options);
     }
 
     constructor(
@@ -35,18 +36,8 @@ export class FieldVariable extends Blockly.FieldVariable {
     }
 
     protected override onItemSelected_(menu: Blockly.Menu, menuItem: Blockly.MenuItem) {
-        if (this.sourceBlock_ && !this.sourceBlock_.isDeadOrDying()) {
-            const id = menuItem.getValue();
-            if (id === FieldVariable.CREATE_VARIABLE_ID) {
-                Blockly.Variables.createVariableButtonHandler(this.sourceBlock_.workspace as Blockly.WorkspaceSvg, name => {
-                    const newVar = this.sourceBlock_.workspace.getVariableMap().getVariable(name);
-
-                    if (newVar) {
-                        this.setValue(newVar.getId());
-                    }
-                });
-                return;
-            }
+        if (handleConstantFieldVariableSelection(this, menu, menuItem, (m, mi) => super.onItemSelected_(m, mi))) {
+            return;
         }
 
         super.onItemSelected_(menu, menuItem);
@@ -77,7 +68,7 @@ export class FieldVariable extends Blockly.FieldVariable {
     }
 
     override shouldAddBorderRect_() {
-        if (this.sourceBlock_.type === "variables_get") {
+        if (this.sourceBlock_.type === "variables_get" || this.sourceBlock_.type === "constants_get") {
             return false;
         }
 
