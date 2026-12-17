@@ -8,6 +8,7 @@ import { PXT_WARNING_ID } from "./compiler";
 import { DRAGGABLE_PARAM_INPUT_PREFIX } from "../loader";
 import { getContainingFunction } from "../plugins/duplicateOnDrag";
 import { COLOR_PICKER_BLOCK_TYPE } from "..";
+import { getControlsIfExprReturnType, typeCheckControlsIfExpr } from "./ifExpressionCompiler";
 
 interface DeclaredVariable {
     name: string;
@@ -72,6 +73,10 @@ export function infer(allBlocks: Blockly.Block[], e: Environment, w: Blockly.Wor
                 case "controls_if":
                     for (let i = 0; i <= (b as IfBlock).elseifCount_; ++i)
                         attachPlaceholderIf(e, b, "IF" + i, pBoolean.type);
+                    break;
+
+                case "controls_if_expr":
+                    typeCheckControlsIfExpr(e, b, unionParam);
                     break;
 
                 case "pxt_controls_for":
@@ -374,6 +379,10 @@ export function returnType(e: Environment, b: Blockly.Block): Point {
 
     if (b.type == "function_call_output")  {
         return getReturnTypeOfFunctionCall(e, b);
+    }
+
+    if (b.type == "controls_if_expr") {
+        return getControlsIfExprReturnType(e, b);
     }
 
     if (!b.outputConnection) {

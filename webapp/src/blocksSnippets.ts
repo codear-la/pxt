@@ -154,7 +154,7 @@ function cachedBuiltinCategories(): pxt.Map<BuiltinCategoryDefinition> {
                         </shadow>
                     </value>
                 </block>`
-                }, {
+                }, ...(!pxt.appTarget?.runtime || pxt.appTarget.runtime.ifExpressionBlock !== false ? [getIfExpressionSnippet()] : []), {
                     name: "logic_compare_eq",
                     snippetName: "equals",
                     attributes: {
@@ -803,7 +803,40 @@ export function allBuiltinBlocks() {
     if (pauseUntil) {
         builtinBlockCache[pxtc.PAUSE_UNTIL_TYPE] = pauseUntil;
     }
+    builtinBlockCache["controls_if_expr"] = getIfExpressionSnippet();
     return builtinBlockCache;
+}
+
+function getIfExpressionSnippet(): BlockDefinition {
+    return {
+        name: "controls_if_expr",
+        snippetName: "if expression",
+        snippet: "true ? 1 : 0",
+        pySnippet: "1 if True else 0",
+        attributes: {
+            blockId: "controls_if_expr",
+            group: lf("Conditionals"),
+            weight: 47.5
+        },
+        retType: "any",
+        blockXml: `<block type="controls_if_expr" gap="8">
+                    <value name="VALUE0">
+                        <shadow type="math_number">
+                            <field name="NUM">1</field>
+                        </shadow>
+                    </value>
+                    <value name="COND0">
+                        <shadow type="logic_boolean">
+                            <field name="BOOL">TRUE</field>
+                        </shadow>
+                    </value>
+                    <value name="ELSE">
+                        <shadow type="math_number">
+                            <field name="NUM">0</field>
+                        </shadow>
+                    </value>
+                </block>`
+    };
 }
 
 export function clearBuiltinBlockCache() {

@@ -803,6 +803,19 @@ namespace pxt.blocks {
                     LOGIC_BOOLEAN_FALSE: Util.blf("{id:boolean}false")
                 }
             },
+            'controls_if_expr': {
+                name: Util.lf("conditional value expression"),
+                tooltip: Util.lf("Evaluates conditions and returns the corresponding value (ternary expression)"),
+                url: '/blocks/logic/boolean',
+                category: 'logic',
+                block: {
+                    CONTROLS_IF_EXPR_CHOOSE: Util.blf("choose"),
+                    CONTROLS_IF_EXPR_WHEN: Util.blf("when"),
+                    CONTROLS_IF_EXPR_OTHERWISE: Util.blf("otherwise"),
+                    CONTROLS_IF_EXPR_ADD: Util.blf("Add condition"),
+                    CONTROLS_IF_EXPR_REMOVE: Util.blf("Remove condition")
+                }
+            },
             'text': {
                 name: Util.lf("a piece of text"),
                 tooltip: Util.lf("A letter, word, or line of text."),

@@ -633,6 +633,8 @@ ${output}</xml>`;
                     return `${getArgKeyRecursive((n as ts.TaggedTemplateExpression).tag)}\`${(n as ts.TaggedTemplateExpression).template.getText()}\``;
                 case SK.CallExpression:
                     return `${getArgKeyRecursive((n as ts.CallExpression).expression)}(${(n as ts.CallExpression).arguments.map(getArgKeyRecursive).join(",")})`
+                case SK.ConditionalExpression:
+                    return `{${getArgKeyRecursive((n as ts.ConditionalExpression).condition)}?${getArgKeyRecursive((n as ts.ConditionalExpression).whenTrue)}:${getArgKeyRecursive((n as ts.ConditionalExpression).whenFalse)}}`
                 default:
                     return n.getText();
             }
@@ -916,6 +918,8 @@ ${output}</xml>`;
                         return getStatementBlock(n, undefined, undefined, true) as any;
                     case SK.AsExpression:
                         return getOutputBlock((n as ts.AsExpression).expression);
+                    case SK.ConditionalExpression:
+                        return decompileConditionalExpression(n as ts.ConditionalExpression, mkExpr, getConditionalInput, getValue, numberType);
                     default:
                         error(n, Util.lf("Unsupported syntax kind for output expression block: {0}", SK[n.kind]));
                         break;
@@ -1756,7 +1760,7 @@ ${output}</xml>`;
             }
         }
 
-        function checkConditionalExpression(expr: Expression) {
+        function checkConditionalExpression(expr: Expression): string {
             const unwrappedExpr = unwrapNode(expr);
 
             switch (unwrappedExpr.kind) {
@@ -1772,6 +1776,11 @@ ${output}</xml>`;
                 case SK.PrefixUnaryExpression:
                     if ((unwrappedExpr as PrefixUnaryExpression).operator === SK.ExclamationToken) {
                         return undefined;
+                    } // else fall through
+                case SK.ConditionalExpression:
+                    if (unwrappedExpr.kind === SK.ConditionalExpression && isIfExpressionEnabled()) {
+                        return checkConditionalExpression((unwrappedExpr as ts.ConditionalExpression).whenTrue)
+                            || checkConditionalExpression((unwrappedExpr as ts.ConditionalExpression).whenFalse);
                     } // else fall through
                 default:
                     return Util.lf("Conditions must evaluate to booleans or identifiers");
@@ -3492,6 +3501,9 @@ ${output}</xml>`;
                 return checkTaggedTemplateExpression(n as ts.TaggedTemplateExpression, env);
             case SK.AsExpression:
                 return checkAsExpression(n as ts.AsExpression);
+            case SK.ConditionalExpression:
+                if (isIfExpressionEnabled()) return undefined;
+                break;
 
         }
         return Util.lf("Unsupported syntax kind for output expression block: {0}", SK[n.kind]);
@@ -3822,6 +3834,7 @@ ${output}</xml>`;
             case SK.FalseKeyword:
             case SK.NullKeyword:
             case SK.TaggedTemplateExpression:
+            case SK.ConditionalExpression:
                 return true;
             default: return false;
         }
