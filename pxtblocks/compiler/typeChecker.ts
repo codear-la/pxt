@@ -83,6 +83,8 @@ export function infer(allBlocks: Blockly.Block[], e: Environment, w: Blockly.Wor
 
                 case "pxt_controls_for":
                 case "controls_simple_for":
+                    if (b.getInput("FROM")) unionParam(e, b, "FROM", ground(pNumber.type));
+                    if (b.getInput("BY")) unionParam(e, b, "BY", ground(pNumber.type));
                     unionParam(e, b, "TO", ground(pNumber.type));
                     break;
                 case "pxt_controls_for_of":

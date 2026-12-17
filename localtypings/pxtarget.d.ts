@@ -228,6 +228,7 @@ declare namespace pxt {
         ifExpressionBlock?: boolean; // defaults to true; set to false to opt out of controls_if_expr
         constantsBlocks?: boolean; // defaults to true; set to false to opt out of constant_definition and constants_get
         separateProceduresAndFunctions?: boolean; // defaults to true; set to false to opt out of separated procedures and functions
+        forLoopWithStartAndStep?: boolean; // defaults to true; set to false to opt out of FROM start index and BY step mutator on pxt_controls_for
         extraBlocks?: BlockToolboxDefinition[];  // deprecated
         assetExtensions?: string[];
         palette?: string[];
