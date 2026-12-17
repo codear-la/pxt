@@ -37,6 +37,7 @@ export const testAppTarget: pxt.TargetBundle = {
         pauseUntilBlock: { category: "Loops", color: "0x0000ff" },
         breakBlock: true,
         continueBlock: true,
+        separateProceduresAndFunctions: false,
         bannedCategories: ["banned"]
     },
     corepkg: undefined

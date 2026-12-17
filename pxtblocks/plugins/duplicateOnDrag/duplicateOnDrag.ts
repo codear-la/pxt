@@ -51,6 +51,9 @@ export function isAllowlistedShadow(block: Blockly.Block) {
 }
 
 export function shouldDuplicateOnDrag(block: Blockly.Block) {
+    if (block.outputConnection?.targetConnection?.getParentInput()?.name === "RETURN_VALUE") {
+        return false;
+    }
     if (block.isShadow() && isAllowlistedShadow(block)) {
         return true;
     }

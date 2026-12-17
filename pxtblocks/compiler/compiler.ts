@@ -15,6 +15,7 @@ import { FUNCTION_DEFINITION_BLOCK_TYPE } from "../plugins/functions/constants";
 import { COLOR_NUMBER_BLOCK_TYPE, COLOR_PICKER_BLOCK_TYPE, COLOR_STRING_BLOCK_TYPE } from "../plugins/colorpicker";
 import { compileControlsIfExpr } from "./ifExpressionCompiler";
 import { compileConstantDefinition } from "./constantsCompiler";
+import { appendIntegratedFunctionReturn } from "./procedureFunctionCompiler";
 
 
 interface Rect {
@@ -1140,9 +1141,11 @@ function compileFunctionDefinition(e: Environment, b: Blockly.Block, comments: s
     });
 
     const isRecursive = isFunctionRecursive(e, b, false);
+    const body = compileStatements(e, stmts);
+    appendIntegratedFunctionReturn(e, b, body, comments, compileExpression);
     return [
         pxt.blocks.mkText(`function ${name} (${argsDeclaration.join(", ")})${isRecursive ? ": any" : ""}`),
-        compileStatements(e, stmts)
+        body
     ];
 }
 

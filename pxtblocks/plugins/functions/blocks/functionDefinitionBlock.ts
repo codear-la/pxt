@@ -24,6 +24,11 @@ import { ArgumentReporterBlock } from "./argumentReporterBlocks";
 import { setDuplicateOnDrag } from "../../duplicateOnDrag";
 import { FieldImageNoText } from "../../../fields/field_imagenotext";
 import { maybeMoveFocusFromButton } from "../../../utils";
+import {
+    isProcedureBlock,
+    isSeparateProceduresAndFunctionsEnabled,
+    syncFunctionReturnInput,
+} from "../proceduresAndFunctions";
 
 interface FunctionDefinitionMixin extends CommonFunctionMixin {
     createArgumentReporter_(arg: FunctionArgument): ArgumentReporterBlock;
@@ -85,6 +90,7 @@ const FUNCTION_DEFINITION_MIXIN: FunctionDefinitionMixin = {
 
             input.setShadowDom(null);
         }
+        syncFunctionReturnInput(this);
     },
 
     addFunctionLabel_: function (this: FunctionDefinitionBlock, text) {
@@ -146,9 +152,14 @@ const FUNCTION_DEFINITION_MIXIN: FunctionDefinitionMixin = {
     },
 
     makeEditOption: function (this: FunctionDefinitionBlock) {
+        const editText = isSeparateProceduresAndFunctionsEnabled()
+            ? (isProcedureBlock(this)
+                ? pxt.Util.rlf("{id:dialog}Edit Procedure")
+                : pxt.Util.rlf("{id:dialog}Edit Function"))
+            : Blockly.Msg.FUNCTIONS_EDIT_OPTION;
         return {
             enabled: !(this.workspace?.options?.readOnly),
-            text: Blockly.Msg.FUNCTIONS_EDIT_OPTION,
+            text: editText,
             callback: () => {
                 editFunctionCallback(this);
             }
@@ -162,7 +173,10 @@ const FUNCTION_DEFINITION_MIXIN: FunctionDefinitionMixin = {
         mutation.setAttribute("name", functionName);
         const callBlock = Blockly.utils.xml.createElement("block");
         callBlock.appendChild(mutation);
-        callBlock.setAttribute("type", FUNCTION_CALL_BLOCK_TYPE);
+        const callBlockType = (isSeparateProceduresAndFunctionsEnabled() && !isProcedureBlock(this))
+            ? FUNCTION_CALL_OUTPUT_BLOCK_TYPE
+            : FUNCTION_CALL_BLOCK_TYPE;
+        callBlock.setAttribute("type", callBlockType);
 
         return {
             enabled: this.workspace.remainingCapacity() > 0 && !(this.workspace?.options?.readOnly),
@@ -209,6 +223,7 @@ Blockly.Blocks[FUNCTION_DEFINITION_BLOCK_TYPE] = {
                 )
             );
         }
+        syncFunctionReturnInput(this);
     },
 };
 
