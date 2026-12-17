@@ -9,6 +9,7 @@ import { DRAGGABLE_PARAM_INPUT_PREFIX } from "../loader";
 import { getContainingFunction } from "../plugins/duplicateOnDrag";
 import { COLOR_PICKER_BLOCK_TYPE } from "..";
 import { getControlsIfExprReturnType, typeCheckControlsIfExpr } from "./ifExpressionCompiler";
+import { getBindingLookupKey } from "./constantsCompiler";
 
 interface DeclaredVariable {
     name: string;
@@ -98,6 +99,7 @@ export function infer(allBlocks: Blockly.Block[], e: Environment, w: Blockly.Wor
                         });
                     }
                     break;
+                case "constant_definition":
                 case "variables_set":
                 case "variables_change":
                     let p1 = lookup(e, b, b.getField("VAR").getText()).type;
@@ -374,7 +376,7 @@ export function returnType(e: Environment, b: Blockly.Block): Point {
         return find(b.p);
     }
 
-    if (b.type == "variables_get" || b.type == "variables_get_reporter")
+    if (b.type == "variables_get" || b.type == "variables_get_reporter" || b.type == "constants_get")
         return find(lookup(e, b, b.getField("VAR").getText()).type);
 
     if (b.type == "function_call_output")  {
@@ -616,7 +618,7 @@ export function getConcreteType(point: Point, found: Point[] = []) {
 }
 
 export function lookup(e: Environment, b: Blockly.Block, name: string): VarInfo {
-    return getVarInfo(name, e.idToScope[b.id]);
+    return getVarInfo(getBindingLookupKey(b, name), e.idToScope[b.id]);
 }
 
 function getVarInfo(name: string, scope: Scope): VarInfo {

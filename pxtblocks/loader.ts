@@ -19,6 +19,7 @@ import { FieldUserEnum } from "./fields";
 import { createFieldEditor, initFieldEditors } from "./fields";
 import { promptTranslateBlock } from "./external";
 import { initVariables } from "./builtins/variables";
+import { initConstants } from "./builtins/constants";
 import { initOnStart } from "./builtins/misc";
 import { initContextMenu } from "./contextMenu";
 import { renderCodeCard } from "./codecardRenderer";
@@ -711,6 +712,7 @@ function init(blockInfo: pxtc.BlocksInfo) {
     initOnStart();
     initMath(blockInfo);
     initVariables();
+    initConstants();
     initFunctions();
     initLists();
     initLoops();

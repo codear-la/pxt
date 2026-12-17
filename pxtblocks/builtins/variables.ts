@@ -1,6 +1,7 @@
 import * as Blockly from "blockly";
 import { createFlyoutGroupLabel, createFlyoutHeadingLabel, mkVariableFieldBlock } from "../toolbox";
 import { installBuiltinHelpInfo, setBuiltinHelpInfo } from "../help";
+import { createConstantsFlyoutBlocks } from "./constants";
 
 export function initVariables() {
     let varname = lf("{id:var}item");
@@ -161,12 +162,14 @@ export function createVariablesFlyoutCategory(workspace: Blockly.WorkspaceSvg): 
     button.setAttribute('callbackKey', 'CREATE_VARIABLE');
 
     workspace.registerButtonCallback('CREATE_VARIABLE', function (button) {
+        Blockly.Msg.NEW_VARIABLE_TITLE = pxt.Util.rlf("New variable name:");
         Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace());
     });
 
     xmlList.push(button);
 
     xmlList = xmlList.concat(flyoutCategoryBlocks(workspace));
+    xmlList = xmlList.concat(createConstantsFlyoutBlocks(workspace));
     return xmlList;
 }
 
