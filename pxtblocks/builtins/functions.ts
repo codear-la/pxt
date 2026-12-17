@@ -2,7 +2,7 @@
 
 import * as Blockly from "blockly"
 import { installBuiltinHelpInfo } from "../help";
-import { FunctionDefinitionBlock, FunctionManager } from "../plugins/functions";
+import { FunctionDefinitionBlock, FunctionManager, configureSeparatedReturnStatementBlock } from "../plugins/functions";
 import { FieldProcedure } from "../fields";
 import { cachedBlockInfo, setOutputCheck } from "../loader";
 import { domToWorkspaceNoEvents } from "../importer";
@@ -206,6 +206,7 @@ export function initFunctions() {
     Blockly.Blocks[functionReturnId] = {
         init: function () {
             initReturnStatement(this);
+            configureSeparatedReturnStatementBlock(this);
         }
     };
     installBuiltinHelpInfo(functionReturnId);

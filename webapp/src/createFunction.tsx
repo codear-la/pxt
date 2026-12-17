@@ -160,7 +160,7 @@ export class CreateFunctionDialog extends data.Component<ISettingsProps, CreateF
         return (
             <sui.Modal isOpen={visible} className={classes} size="large"
                 closeOnEscape={false} closeIcon={true} closeOnDimmerClick={false} closeOnDocumentClick={false}
-                dimmer={true} buttons={actions} header={lf("Edit Function")}
+                dimmer={true} buttons={actions} header={pxtblockly.getCreateFunctionDialogHeader(this.state.initialMutation, this.state.mainWorkspace)}
                 modalDidOpen={this.modalDidOpen}
                 onClose={this.hide}
             >

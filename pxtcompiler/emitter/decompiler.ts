@@ -1987,7 +1987,13 @@ ${output}</xml>`;
                 } as PropertyDesc;
             }));
 
-            const statements = getStatementBlock(n.body);
+            const sepPlan = isSeparateProceduresAndFunctionsDecompilerEnabled()
+                ? planSeparatedFunctionDecompilation(n)
+                : undefined;
+
+            const statements = sepPlan
+                ? (sepPlan.bodyStatements.length ? codeBlock(sepPlan.bodyStatements as ts.NodeArray<ts.Node>) : undefined)
+                : getStatementBlock(n.body);
 
             env.localReporters.pop();
 
@@ -1997,6 +2003,20 @@ ${output}</xml>`;
             r.mutation = {
                 name
             };
+            if (sepPlan) {
+                r.mutation["isprocedure"] = sepPlan.isProcedure ? "true" : "false";
+                if (!sepPlan.isProcedure) {
+                    const hasStack = sepPlan.hasStack && !!statements;
+                    r.mutation["has_stack"] = hasStack ? "true" : "false";
+                    r.inputs = [
+                        getValue(
+                            "RETURN_VALUE",
+                            sepPlan.useUnreachableZeroReturnShadow ? 0 : sepPlan.trailingReturnExpression,
+                            numberType
+                        )
+                    ];
+                }
+            }
             if (n.parameters) {
                 r.mutationChildren = [];
                 n.parameters.forEach(p => {
@@ -2014,7 +2034,9 @@ ${output}</xml>`;
                 });
             }
 
-            r.handlers = [{ name: "STACK", statement: statements }];
+            if (!sepPlan || sepPlan.isProcedure || (sepPlan.hasStack && statements)) {
+                r.handlers = [{ name: "STACK", statement: statements }];
+            }
             return r;
         }
 

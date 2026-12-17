@@ -13,6 +13,11 @@ import { FieldAutocapitalizeTextInput } from "../fields/fieldAutocapitalizeTextI
 import { FunctionManager } from "../functionManager";
 import { ArgumentEditorBlock } from "./argumentEditorBlocks";
 import { MsgKey } from "../msg";
+import {
+    FUNCTION_RETURN_INPUT_NAME,
+    FUNCTION_STACK_ROW_BREAK_NAME,
+    syncFunctionReturnInput,
+} from "../proceduresAndFunctions";
 
 interface FunctionDeclarationMixin extends CommonFunctionMixin {
     createArgumentEditor_(argumentType: string, displayName: string): Blockly.Block;
@@ -98,8 +103,14 @@ const FUNCTION_DECLARATION_MIXIN: FunctionDeclarationMixin = {
         // function is able to correctly position the editor scroll.
         await Blockly.renderManagement.finishQueuedRenders();
 
-        if (this.inputList.length > 0) {
-            let newInput = this.inputList[this.inputList.length - 2];
+        const argOrNameInputs = this.inputList.filter(i =>
+            i.name !== "STACK"
+            && i.name !== FUNCTION_STACK_ROW_BREAK_NAME
+            && i.name !== FUNCTION_RETURN_INPUT_NAME
+            && i.name !== "function_title"
+        );
+        if (argOrNameInputs.length > 0) {
+            let newInput = argOrNameInputs[argOrNameInputs.length - 1];
             if (newInput.type == Blockly.inputs.inputTypes.DUMMY) {
                 const workspace = this.workspace;
 
@@ -191,6 +202,9 @@ const FUNCTION_DECLARATION_MIXIN: FunctionDeclarationMixin = {
         // Start iterating at 1 to skip the function label
         for (let i = 1; i < this.inputList.length; i++) {
             const input = this.inputList[i];
+            if (input.name === FUNCTION_RETURN_INPUT_NAME || input.name === FUNCTION_STACK_ROW_BREAK_NAME) {
+                continue;
+            }
             switch (input.type) {
                 case Blockly.inputs.inputTypes.STATEMENT:
                     // Nothing to save
@@ -248,5 +262,6 @@ Blockly.Blocks[FUNCTION_DECLARATION_BLOCK_TYPE] = {
         this.setMovable(false);
         this.contextMenu = false;
         this.setInputsInline(true);
+        syncFunctionReturnInput(this);
     },
 };

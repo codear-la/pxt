@@ -210,6 +210,22 @@ function executeBuiltinOrCustomButtonAction(action: string, blockId: string, fea
         return;
     }
 
+    if (action === "create_procedure" || action === "CREATE_PROCEDURE") {
+        const activeTreeRow = editor.__lastFlyoutTreeRow;
+        pxtblockly.openProcedureOrFunctionDialog?.(workspace, false, () => {
+            pxt.runtimeOverrides.refreshActiveFlyout(editor, activeTreeRow);
+        });
+        return;
+    }
+
+    if (action === "create_function" || action === "CREATE_FUNCTION") {
+        const activeTreeRow = editor.__lastFlyoutTreeRow;
+        pxtblockly.openProcedureOrFunctionDialog?.(workspace, true, () => {
+            pxt.runtimeOverrides.refreshActiveFlyout(editor, activeTreeRow);
+        });
+        return;
+    }
+
     const existingCb = typeof workspace.getButtonCallback === "function"
         ? workspace.getButtonCallback(action)
         : undefined;

@@ -16,3 +16,4 @@ export {
     getAllFunctionDefinitionBlocks,
     validateFunctionExternal
 } from "./utils";
+export * from "./proceduresAndFunctions";

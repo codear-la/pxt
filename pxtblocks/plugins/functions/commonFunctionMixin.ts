@@ -7,6 +7,13 @@ import {
 } from "./constants";
 import { getDefinition, idsInUse, isCustomType, StringMap } from "./utils";
 import { MsgKey } from "./msg";
+import {
+    FUNCTION_RETURN_INPUT_NAME,
+    FUNCTION_STACK_ROW_BREAK_NAME,
+    readProcedureFunctionMutation,
+    syncFunctionReturnInput,
+    writeProcedureFunctionMutation,
+} from "./proceduresAndFunctions";
 
 type CommonFunctionMixinType = typeof COMMON_FUNCTION_MIXIN;
 
@@ -57,6 +64,7 @@ export const COMMON_FUNCTION_MIXIN = {
             container.appendChild(argNode);
         });
 
+        writeProcedureFunctionMutation(this, container);
         return container;
     },
 
@@ -78,7 +86,9 @@ export const COMMON_FUNCTION_MIXIN = {
         this.arguments_ = args;
         this.name_ = xmlElement.getAttribute("name")!;
 
+        readProcedureFunctionMutation(this, xmlElement);
         this.restoreSavedFunctionId(xmlElement.getAttribute("functionid")!);
+        syncFunctionReturnInput(this);
     },
 
     saveExtraState: function (this: CommonFunctionBlock): FunctionDefinitionExtraState | null {
@@ -134,7 +144,7 @@ export const COMMON_FUNCTION_MIXIN = {
         // out of the input list at every index.
         const newInputList = [];
         for (let i = 0, input; (input = this.inputList[i]); i++) {
-            if (input.type == Blockly.inputs.inputTypes.VALUE) {
+            if (input.type == Blockly.inputs.inputTypes.VALUE && input.name !== FUNCTION_RETURN_INPUT_NAME) {
                 input.dispose();
             } else {
                 newInputList.push(input);
@@ -182,8 +192,8 @@ export const COMMON_FUNCTION_MIXIN = {
 
     updateArgumentInputs_(this: CommonFunctionBlock) {
         // remove deleted arguments
-        for (const input of this.inputList) {
-            if (input.type !== Blockly.inputs.inputTypes.VALUE) continue;
+        for (const input of this.inputList.slice()) {
+            if (input.type !== Blockly.inputs.inputTypes.VALUE || input.name === FUNCTION_RETURN_INPUT_NAME) continue;
             if (!this.arguments_.some(a => a.id === input.name)) {
 
                 if (this.type === FUNCTION_DEFINITION_BLOCK_TYPE) {
@@ -195,9 +205,15 @@ export const COMMON_FUNCTION_MIXIN = {
         }
 
         // create and reorder inputs
-        let inputIndex = this.inputList.findIndex(i => i.type === Blockly.inputs.inputTypes.VALUE);
+        let inputIndex = this.inputList.findIndex(i => i.type === Blockly.inputs.inputTypes.VALUE && i.name !== FUNCTION_RETURN_INPUT_NAME);
         if (inputIndex === -1) {
-            inputIndex = this.inputList.length;
+            const tailIdx = this.inputList.findIndex(i =>
+                i.name === "function_collapse"
+                || i.name === "STACK"
+                || i.name === FUNCTION_STACK_ROW_BREAK_NAME
+                || i.name === FUNCTION_RETURN_INPUT_NAME
+            );
+            inputIndex = tailIdx !== -1 ? tailIdx : this.inputList.length;
         }
         for (const arg of this.arguments_) {
             let input = this.inputList.find(i => i.name === arg.id);
@@ -234,6 +250,8 @@ export const COMMON_FUNCTION_MIXIN = {
         if (this.hasStatements_) {
             this.moveInputBefore("STACK", null);
         }
+
+        syncFunctionReturnInput(this);
     },
 
     updateDisplay_: function (this: CommonFunctionBlock) {

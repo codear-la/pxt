@@ -1,7 +1,13 @@
 /// <reference path="../built/pxtlib.d.ts" />
 
 import * as Blockly from "blockly";
-import { flyoutCategory, getAllFunctionDefinitionBlocks, LOCALIZATION_NAME_MUTATION_KEY } from "./plugins/functions";
+import {
+    createSeparatedProceduresAndFunctionsFlyout,
+    flyoutCategory,
+    getAllFunctionDefinitionBlocks,
+    isSeparateProceduresAndFunctionsEnabled,
+    LOCALIZATION_NAME_MUTATION_KEY,
+} from "./plugins/functions";
 import { DRAGGABLE_PARAM_INPUT_PREFIX } from "./loader";
 import { COLOR_PICKER_BLOCK_TYPE } from "./plugins/colorpicker/colorPickerBlock";
 import { generateColorPickerStringShadowDom } from "./plugins/colorpicker/colorPickerStringBlock";
@@ -563,6 +569,9 @@ export function mkReturnStatementBlock() {
 
 // Patch new functions flyout to add the heading
 export function createFunctionsFlyoutCategory(workspace: Blockly.WorkspaceSvg) {
+    if (isSeparateProceduresAndFunctionsEnabled()) {
+        return createSeparatedProceduresAndFunctionsFlyout(workspace, createFlyoutHeadingLabel, createFlyoutGroupLabel);
+    }
     const elems = flyoutCategory(workspace);
 
     if (elems.length > 1) {

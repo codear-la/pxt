@@ -10,6 +10,7 @@ import { getContainingFunction } from "../plugins/duplicateOnDrag";
 import { COLOR_PICKER_BLOCK_TYPE } from "..";
 import { getControlsIfExprReturnType, typeCheckControlsIfExpr } from "./ifExpressionCompiler";
 import { getBindingLookupKey } from "./constantsCompiler";
+import { collectFunctionReturnTypes } from "./procedureFunctionCompiler";
 
 interface DeclaredVariable {
     name: string;
@@ -477,15 +478,7 @@ function getReturnTypeOfFunction(e: Environment, name: string) {
             res = mkPoint("any");
         }
         else {
-            const returnTypes: Point[] = [];
-            for (const child of definition.getDescendants(false)) {
-                if (child.type === "function_return") {
-
-                    if (getContainingFunction(child) !== definition) continue;
-                    attachPlaceholderIf(e, child, "RETURN_VALUE");
-                    returnTypes.push(returnType(e, getInputTargetBlock(e, child, "RETURN_VALUE")));
-                }
-            }
+            const returnTypes: Point[] = collectFunctionReturnTypes(e, definition);
 
             if (returnTypes.length) {
                 try {
