@@ -2,6 +2,7 @@ import * as Blockly from "blockly";
 import { FieldTsExpression } from "../fields";
 import { GrayBlock, GrayBlockStatement } from "../compiler/environment";
 import { setHelpResources } from "../help";
+import { getDefsHat } from "../plugins/renderer/constants";
 
 export function initOnStart() {
     // on_start
@@ -27,6 +28,7 @@ export function initOnStart() {
                 ],
                 "colour": colorOverride || pxt.toolbox.getNamespaceColor('loops')
             });
+            this.hat = getDefsHat();
 
             setHelpResources(this,
                 ts.pxtc.ON_START_TYPE,

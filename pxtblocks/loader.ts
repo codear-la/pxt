@@ -20,6 +20,7 @@ import { createFieldEditor, initFieldEditors } from "./fields";
 import { promptTranslateBlock } from "./external";
 import { initVariables } from "./builtins/variables";
 import { initConstants } from "./builtins/constants";
+import { getDefsHat } from "./plugins/renderer/constants";
 import { initOnStart } from "./builtins/misc";
 import { initContextMenu } from "./contextMenu";
 import { renderCodeCard } from "./codecardRenderer";
@@ -424,6 +425,9 @@ function initBlock(block: Blockly.Block, info: pxtc.BlocksInfo, fn: pxtc.SymbolI
 
     block.setPreviousStatement(isStatement);
     block.setNextStatement(isStatement);
+    if (hasHandlers && !isStatement) {
+        (block as any).hat = getDefsHat();
+    }
 
     if (variableReporterArgs) {
         initVariableReporterArgs(block, comp.handlerArgs, info);

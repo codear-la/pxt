@@ -4,6 +4,7 @@ import * as Blockly from "blockly";
 import { installBuiltinHelpInfo, setBuiltinHelpInfo, setHelpResources } from "../help";
 import { setDuplicateOnDrag } from "../plugins/duplicateOnDrag";
 import { initEnhancedControlsFor } from "../plugins/loops/forLoopWithStep";
+import { shouldAllowEndingBlockContinuation } from "../plugins/renderer/constants";
 
 export function initLoops() {
     const msg = Blockly.Msg;
@@ -214,7 +215,7 @@ export function initLoops() {
                 "message0": breakBlockDef.block["message0"],
                 "inputsInline": true,
                 "previousStatement": null,
-                "nextStatement": null,
+                ...(shouldAllowEndingBlockContinuation() ? { "nextStatement": null } : {}),
                 "colour": color
             });
 
@@ -241,7 +242,7 @@ export function initLoops() {
                 "message0": continueBlockDef.block["message0"],
                 "inputsInline": true,
                 "previousStatement": null,
-                "nextStatement": null,
+                ...(shouldAllowEndingBlockContinuation() ? { "nextStatement": null } : {}),
                 "colour": color
             });
 

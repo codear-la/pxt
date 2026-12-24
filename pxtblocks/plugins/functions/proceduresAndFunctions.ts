@@ -10,6 +10,7 @@ import { FunctionManager } from "./functionManager";
 import { newFunctionMutation } from "./blocks/functionDeclarationBlock";
 import { getAllFunctionDefinitionBlocks, getDefinition } from "./utils";
 import { FieldImageNoText } from "../../fields/field_imagenotext";
+import { getDefsHat } from "../renderer/constants";
 
 export const FUNCTION_RETURN_INPUT_NAME = "RETURN_VALUE";
 export const FUNCTION_STACK_ROW_BREAK_NAME = "STACK_ROW_BREAK";
@@ -94,9 +95,10 @@ export function getFunctionOrProcedureTitle(block: Blockly.Block): string {
 export function updateFunctionBlockTitle(block: Blockly.Block): void {
     if (!block || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
-    b.hat = "";
+    const hat = getDefsHat();
+    b.hat = hat;
     if ((b as any).style) {
-        (b as any).style = { ...(b as any).style, hat: "" };
+        (b as any).style = { ...(b as any).style, hat };
     }
     const titleField = b.getField("function_title");
     if (titleField) {

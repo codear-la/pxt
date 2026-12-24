@@ -201,6 +201,13 @@ declare namespace pxt {
     }
 
     interface RuntimeOptions {
+        boolTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'puzzle';
+        numberTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'puzzle';
+        stringTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'puzzle';
+        arrayTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'puzzle';
+        otherTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'puzzle';
+        defsTypeShape?: 'squared' | 'hatted';
+        endingBlocksNoContinuation?: boolean;
         mathBlocks?: boolean;
         textBlocks?: boolean;
         listsBlocks?: boolean;

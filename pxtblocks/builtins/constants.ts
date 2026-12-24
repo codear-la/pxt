@@ -1,6 +1,7 @@
 import * as Blockly from "blockly";
 import { createFlyoutGroupLabel, mkVariableFieldBlock } from "../toolbox";
 import { setBuiltinHelpInfo } from "../help";
+import { getDefsHat } from "../plugins/renderer/constants";
 
 export const CONSTANT_DEFINITION_BLOCK_TYPE = "constant_definition";
 export const CONSTANTS_GET_BLOCK_TYPE = "constants_get";
@@ -51,6 +52,7 @@ export function initConstants(): void {
                 "tooltip": "%{BKY_VARIABLES_SET_TOOLTIP}",
                 "helpUrl": "%{BKY_VARIABLES_SET_HELPURL}"
             });
+            (this as any).hat = getDefsHat();
 
             if (constDefMeta) {
                 setBuiltinHelpInfo(this, constDefId);
