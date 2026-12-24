@@ -89,11 +89,18 @@ export function getFunctionOrProcedureTitle(block: Blockly.Block): string {
         : pxt.Util.rlf("function");
 }
 
+function isDefinitionOrDeclarationBlock(block: Blockly.Block | null | undefined): boolean {
+    return !!block && (
+        block.type === FUNCTION_DEFINITION_BLOCK_TYPE
+        || block.type === FUNCTION_DECLARATION_BLOCK_TYPE
+    );
+}
+
 /**
  * Updates the `function_title` field and clears the cap hat when procedure/function separation is active.
  */
 export function updateFunctionBlockTitle(block: Blockly.Block): void {
-    if (!block || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     const hat = getDefsHat();
     b.hat = hat;
@@ -217,7 +224,7 @@ export function setupReturnShadow(retInput: Blockly.Input, workspace: Blockly.Wo
  * `function_definition` and `function_declaration` blocks when procedure/function separation is enabled.
  */
 export function syncFunctionReturnInput(block: Blockly.Block): void {
-    if (!block || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     updateFunctionBlockTitle(b);
 
@@ -405,7 +412,7 @@ export function syncFunctionReturnInput(block: Blockly.Block): void {
  * Serializes `isprocedure` and `has_stack` onto `<mutation>` when procedure/function separation is enabled.
  */
 export function writeProcedureFunctionMutation(block: CommonFunctionBlock, container: Element): void {
-    if (!container || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!container || !isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     const isProc = isProcedureBlock(b);
     container.setAttribute("isprocedure", isProc ? "true" : "false");
@@ -418,7 +425,7 @@ export function writeProcedureFunctionMutation(block: CommonFunctionBlock, conta
  * Deserializes `isprocedure` and `has_stack` from `<mutation>` when procedure/function separation is enabled.
  */
 export function readProcedureFunctionMutation(block: CommonFunctionBlock, xmlElement: Element): void {
-    if (!xmlElement || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!xmlElement || !isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     if (xmlElement.hasAttribute("isprocedure")) {
         b.__isProcedure = xmlElement.getAttribute("isprocedure") === "true";

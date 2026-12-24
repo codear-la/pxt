@@ -1,5 +1,6 @@
 import * as Blockly from "blockly";
 import { ConstantProvider } from "./constants";
+import { updateFunctionPrototypeColour } from "../functions/functionPrototype";
 
 const DOTTED_OUTLINE_HOVER_CLASS = "blockly-dotted-outline-on-hover"
 const HOVER_CLASS = "hover"
@@ -81,6 +82,7 @@ export class PathObject extends Blockly.zelos.PathObject {
 
     override applyColour(block: Blockly.BlockSvg): void {
         super.applyColour(block);
+        updateFunctionPrototypeColour(block);
 
         if (block.outputConnection) {
             let didSetStroke = false;

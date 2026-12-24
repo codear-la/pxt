@@ -208,6 +208,7 @@ declare namespace pxt {
         otherTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'puzzle';
         defsTypeShape?: 'squared' | 'hatted';
         endingBlocksNoContinuation?: boolean;
+        draggablePrototypeInDefinitions?: boolean; // defaults to true; set to false to opt out of outlined draggable call prototype inside procedure/function definitions
         mathBlocks?: boolean;
         textBlocks?: boolean;
         listsBlocks?: boolean;

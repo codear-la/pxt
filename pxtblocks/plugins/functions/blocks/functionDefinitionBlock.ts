@@ -29,6 +29,7 @@ import {
     isSeparateProceduresAndFunctionsEnabled,
     syncFunctionReturnInput,
 } from "../proceduresAndFunctions";
+import { initFunctionPrototype } from "../functionPrototype";
 
 interface FunctionDefinitionMixin extends CommonFunctionMixin {
     createArgumentReporter_(arg: FunctionArgument): ArgumentReporterBlock;
@@ -224,6 +225,7 @@ Blockly.Blocks[FUNCTION_DEFINITION_BLOCK_TYPE] = {
             );
         }
         syncFunctionReturnInput(this);
+        initFunctionPrototype(this);
     },
 };
 
