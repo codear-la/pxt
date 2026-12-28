@@ -2,6 +2,7 @@
 
 import * as Blockly from "blockly";
 import { InlineSvgsExtensionBlock } from "../functions";
+import { getFunctionCallReturnCheck } from "../functions/proceduresAndFunctions";
 import { FieldImageNoText } from "../../fields/field_imagenotext";
 import { maybeMoveFocusFromButton } from "../../utils";
 
@@ -114,6 +115,63 @@ function appendRowBreak(block: Blockly.Block): void {
 function getLabel(key: string, fallback: string): string {
     const def = pxt.blocks?.getBlockDefinition?.("controls_if_expr");
     return def?.block?.[key] || pxt.Util.rlf(fallback);
+}
+
+function resolveBranchCheck(
+    target: Blockly.Block | null | undefined,
+    visited: Set<string>
+): string[] | null {
+    if (!target) return null;
+    if (target.type === "controls_if_expr") {
+        return getIfExpressionReturnCheck(target, visited);
+    }
+    if (target.type === "function_call_output") {
+        return getFunctionCallReturnCheck(target);
+    }
+    const check = target.outputConnection?.getCheck();
+    return check && check.length > 0 ? check : null;
+}
+
+/**
+ * Infers the Blockly connection check for a `controls_if_expr` block when all
+ * value branches (`VALUE0..VALUE{N}` and `ELSE`) have the same type.
+ * Returns `null` when branches are mixed, empty, or untyped so `shapeFor`
+ * falls back to `otherTypeShape`.
+ */
+export function getIfExpressionReturnCheck(
+    block: Blockly.Block | null | undefined,
+    visited: Set<string> = new Set<string>()
+): string[] | null {
+    if (!block || block.type !== "controls_if_expr") return null;
+    if (block.id) {
+        if (visited.has(block.id)) return null;
+        visited.add(block.id);
+    }
+
+    const ifBlock = block as IfExpressionBlock;
+    const branchNames: string[] = ["VALUE0"];
+    const elseifCount = ifBlock.elseifCount_ || 0;
+    for (let i = 1; i <= elseifCount; i++) {
+        branchNames.push("VALUE" + i);
+    }
+    branchNames.push("ELSE");
+
+    let unified: string[] | null = null;
+    for (const name of branchNames) {
+        const input = block.getInput(name);
+        if (!input || !input.connection) return null;
+        const branchCheck = resolveBranchCheck(input.connection.targetBlock(), visited);
+        if (!branchCheck || branchCheck.length === 0) {
+            return null;
+        }
+        if (!unified) {
+            unified = branchCheck;
+        } else if (unified[0] !== branchCheck[0]) {
+            return null;
+        }
+    }
+
+    return unified;
 }
 
 Blockly.Blocks["controls_if_expr"] = {

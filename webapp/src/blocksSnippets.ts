@@ -609,7 +609,15 @@ function cachedBuiltinCategories(): pxt.Map<BuiltinCategoryDefinition> {
                         blockId: "text",
                         weight: 90
                     },
-                    blockXml: `<block type="text"></block>`
+                    blockXml: `<block type="text"><field name="TEXT">${lf("a text")}</field></block>`
+                }, {
+                    name: "text_empty",
+                    snippetName: "empty text",
+                    attributes: {
+                        blockId: "text_empty",
+                        weight: 89.5
+                    },
+                    blockXml: `<block type="text"><field name="TEXT"></field></block>`
                 }, {
                     name: "text_length",
                     snippetName: "text length",
@@ -620,7 +628,7 @@ function cachedBuiltinCategories(): pxt.Map<BuiltinCategoryDefinition> {
                     blockXml: `<block type="text_length">
                         <value name="VALUE">
                             <shadow type="text">
-                                <field name="TEXT">${lf("Hello")}</field>
+                                <field name="TEXT">${lf("a text")}</field>
                             </shadow>
                         </value>
                     </block>`
@@ -635,12 +643,12 @@ function cachedBuiltinCategories(): pxt.Map<BuiltinCategoryDefinition> {
                         <mutation items="2"></mutation>
                         <value name="ADD0">
                             <shadow type="text">
-                                <field name="TEXT">${lf("Hello")}</field>
+                                <field name="TEXT">${lf("a text")}</field>
                             </shadow>
                         </value>
                         <value name="ADD1">
                             <shadow type="text">
-                                <field name="TEXT">${lf("World")}</field>
+                                <field name="TEXT">${lf("another text")}</field>
                             </shadow>
                         </value>
                     </block>`

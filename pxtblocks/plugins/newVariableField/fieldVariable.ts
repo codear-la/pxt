@@ -1,5 +1,6 @@
 import * as Blockly from "blockly";
 import { customizeConstantVariableDropdown, handleConstantFieldVariableSelection } from "../../builtins/constants";
+import { getScopedVariableTypesForBlock, resolveInitialVariableForField } from "../../builtins/globals";
 
 /**
  * This is the same as the Blockly variable field but with the addition
@@ -33,6 +34,20 @@ export class FieldVariable extends Blockly.FieldVariable {
         super(varName, validator, variableTypes, defaultType, config);
 
         this.menuGenerator_ = FieldVariable.dropdownCreate;
+
+        (this as any).getVariableTypes = function (this: FieldVariable): string[] {
+            const source = this.getSourceBlock();
+            if (
+                source
+                && (source.type === "variables_get"
+                    || source.type === "variables_set"
+                    || source.type === "variables_change"
+                    || source.type === "variables_get_reporter")
+            ) {
+                return getScopedVariableTypesForBlock(source);
+            }
+            return (Blockly.FieldVariable.prototype as any).getVariableTypes.call(this);
+        };
     }
 
     protected override onItemSelected_(menu: Blockly.Menu, menuItem: Blockly.MenuItem) {
@@ -41,6 +56,49 @@ export class FieldVariable extends Blockly.FieldVariable {
         }
 
         super.onItemSelected_(menu, menuItem);
+    }
+
+    protected override doClassValidation_(newValue?: string): string | null {
+        const source = this.getSourceBlock();
+        if (
+            newValue
+            && source
+            && pxt.appTarget?.runtime?.localVariablesOnly !== false
+            && (source.type === "variables_get"
+                || source.type === "variables_set"
+                || source.type === "variables_change"
+                || source.type === "variables_get_reporter")
+        ) {
+            const variable = source.workspace?.getVariableMap()?.getVariableById(newValue);
+            if (variable) {
+                const type = variable.getType();
+                if (type === "" || type === "global" || type.indexOf("local_") === 0) {
+                    return newValue;
+                }
+            }
+        }
+        return super.doClassValidation_(newValue);
+    }
+
+    override initModel(): void {
+        const source = this.getSourceBlock();
+        if (
+            source
+            && !source.workspace?.isFlyout
+            && !(this as any).variable
+            && (source.type === "variables_get"
+                || source.type === "variables_set"
+                || source.type === "variables_change"
+                || source.type === "variables_get_reporter")
+        ) {
+            const defaultName: string = (this as any).defaultVariableName || Blockly.Msg.VARIABLES_DEFAULT_NAME || "item";
+            const resolved = resolveInitialVariableForField(source.workspace, source, defaultName);
+            if (resolved) {
+                (this as any).doValueUpdate_(resolved.getId());
+                return;
+            }
+        }
+        super.initModel();
     }
 
     // Everything in this class below this line is duplicated in pxtblocks/fields/field_dropown

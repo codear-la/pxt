@@ -15,6 +15,7 @@ import { FUNCTION_DEFINITION_BLOCK_TYPE } from "../plugins/functions/constants";
 import { COLOR_NUMBER_BLOCK_TYPE, COLOR_PICKER_BLOCK_TYPE, COLOR_STRING_BLOCK_TYPE } from "../plugins/colorpicker";
 import { compileControlsIfExpr } from "./ifExpressionCompiler";
 import { compileConstantDefinition } from "./constantsCompiler";
+import { compileGlobalDefinition } from "../builtins/globals";
 import { appendIntegratedFunctionReturn } from "./procedureFunctionCompiler";
 
 
@@ -53,6 +54,9 @@ export function compileAsync(b: Blockly.Workspace, blockInfo: pxtc.BlocksInfo, o
 function eventWeight(b: Blockly.Block, e: Environment) {
     if (b.type === "constant_definition") {
         return -1000000;
+    }
+    if (b.type === "global_definition") {
+        return -999999;
     }
     if (b.type === ts.pxtc.ON_START_TYPE) {
         return 0;
@@ -301,6 +305,8 @@ function updateDisabledBlocks(e: Environment, allBlocks: Blockly.Block[], topBlo
             flagDuplicate(ts.pxtc.ON_START_TYPE, b);
         else if (b.type === "constant_definition")
             flagDuplicate("constant:" + (b.getField("VAR")?.getText() || ""), b);
+        else if (b.type === "global_definition")
+            flagDuplicate("global:" + (b.getField("VAR")?.getText() || ""), b);
         else if (isFunctionDefinition(b) || call && call.attrs.blockAllowMultiple && !(call.attrs.handlerStatement || call.attrs.forceStatement)) return;
         // is this an event?
         else if (call && call.hasHandler && !(call.attrs.handlerStatement || call.attrs.forceStatement)) {
@@ -347,6 +353,9 @@ function compileStatementBlock(e: Environment, b: Blockly.Block): pxt.blocks.JsN
             break;
         case 'constant_definition':
             r = [compileConstantDefinition(e, b, comments, compileExpression)];
+            break;
+        case 'global_definition':
+            r = [compileGlobalDefinition(e, b, comments, compileExpression)];
             break;
         case 'variables_set':
             r = [compileSet(e, b, comments)];
@@ -773,6 +782,11 @@ function compileStartEvent(e: Environment, b: Blockly.Block): pxt.blocks.JsNode 
 
     if (pxt.appTarget.compile && pxt.appTarget.compile.onStartText && body && body.children) {
         body.children.unshift(pxt.blocks.mkStmt(pxt.blocks.mkText(`// ${pxtc.ON_START_COMMENT}\n`)))
+    }
+
+    const localOnly = !(pxt.appTarget?.runtime?.localVariablesOnly === false);
+    if (localOnly && bBody && e.idToScope[bBody.id] && Object.keys(e.idToScope[bBody.id].declaredVars).length > 0) {
+        return pxt.blocks.mkBlock([body]);
     }
 
     return body;

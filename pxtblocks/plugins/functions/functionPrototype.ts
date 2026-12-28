@@ -7,6 +7,7 @@ import {
 } from "./constants";
 import {
     FUNCTION_RETURN_INPUT_NAME,
+    getFunctionDefinitionReturnCheck,
     isProcedureBlock,
     isSeparateProceduresAndFunctionsEnabled,
 } from "./proceduresAndFunctions";
@@ -77,9 +78,22 @@ function isPrototypeMeasurable(elem: Blockly.blockRendering.Measurable | null | 
     return false;
 }
 
-function getFunctionOutputDynamicShape(constants: ConstantProvider): Blockly.blockRendering.DynamicShape {
+function getFunctionOutputDynamicShape(
+    constants: ConstantProvider,
+    defBlock?: Blockly.Block | null
+): Blockly.blockRendering.DynamicShape {
     const config = pxt.appTarget?.runtime || {};
-    const shapeName = config.otherTypeShape || "rounded";
+    const checks = getFunctionDefinitionReturnCheck(defBlock);
+    let shapeName: pxt.RuntimeOptions["otherTypeShape"] = config.otherTypeShape || "rounded";
+    if (checks && checks.includes("Boolean")) {
+        shapeName = config.boolTypeShape || "hexagonal";
+    } else if (checks && checks.includes("Number")) {
+        shapeName = config.numberTypeShape || "rounded";
+    } else if (checks && checks.includes("String")) {
+        shapeName = config.stringTypeShape || "rounded";
+    } else if (checks && checks.includes("Array")) {
+        shapeName = config.arrayTypeShape || "rounded";
+    }
     const shapeMap: Record<string, Blockly.blockRendering.BaseShape | Blockly.blockRendering.DynamicShape | null> = {
         squared: constants.SQUARED,
         rounded: constants.ROUNDED,
@@ -179,7 +193,7 @@ export function getFunctionPrototypeInRowSpacing(
         return innerRight + extraMinWidth + OUTER_RIGHT_MARGIN;
     }
 
-    const shape = getFunctionOutputDynamicShape(constants);
+    const shape = getFunctionOutputDynamicShape(constants, block);
     const protoHeight = metrics.contentHeight + EXPRESSION_INNER_VERT_PAD * 2;
     const innerLeft = getDynamicSidePadding(constants, shape, constants.SHAPES.ROUND, true);
     const lastShapeType = Blockly.blockRendering.Types.isInlineInput(prev)
@@ -352,7 +366,7 @@ export function renderFunctionPrototypeOutline(
         protoHeight = (contentBottom - contentTop) + STATEMENT_INNER_TOP_PAD + STATEMENT_INNER_BOTTOM_PAD;
         pathData = buildStatementPrototypePath(constants, protoLeft, protoTop, protoWidth, protoHeight);
     } else {
-        const shape = getFunctionOutputDynamicShape(constants);
+        const shape = getFunctionOutputDynamicShape(constants, block);
         protoTop = contentTop - EXPRESSION_INNER_VERT_PAD;
         protoHeight = (contentBottom - contentTop) + EXPRESSION_INNER_VERT_PAD * 2;
         const innerLeft = getDynamicSidePadding(constants, shape, constants.SHAPES.ROUND, true);

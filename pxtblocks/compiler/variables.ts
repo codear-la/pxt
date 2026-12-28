@@ -7,54 +7,93 @@ import { Scope, Environment, BlockDeclarationType, VarInfo, GrayBlockStatement }
 import { getDeclaredVariables, mkPoint } from "./typeChecker";
 import { forEachChildExpression, forEachStatementInput } from "./util";
 import { getConstantVarKey } from "./constantsCompiler";
+import { GLOBAL_VARIABLE_TYPE } from "../builtins/globals";
 
+
+function isLocalVariablesOnlyEnabled(): boolean {
+    return !(pxt.appTarget?.runtime?.localVariablesOnly === false);
+}
 
 export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
     let id = 1;
-    let topScope: Scope;
+    const localOnly = isLocalVariablesOnlyEnabled();
+    let topScope: Scope = {
+        firstStatement: null,
+        declaredVars: {},
+        referencedVars: [],
+        children: [],
+        assignedVars: []
+    };
 
     // First, look for on-start
     topBlocks.forEach(block => {
         if (block.type === ts.pxtc.ON_START_TYPE) {
             const firstStatement = block.getInputTargetBlock("HANDLER");
             if (firstStatement) {
-                topScope = {
-                    firstStatement: firstStatement,
-                    declaredVars: {},
-                    referencedVars: [],
-                    children: [],
-                    assignedVars: []
+                if (localOnly) {
+                    const onStartScope: Scope = {
+                        parent: topScope,
+                        firstStatement: firstStatement,
+                        declaredVars: {},
+                        referencedVars: [],
+                        children: [],
+                        assignedVars: []
+                    };
+                    topScope.children.push(onStartScope);
+                    trackVariables(firstStatement, onStartScope, e);
+                } else {
+                    topScope = {
+                        firstStatement: firstStatement,
+                        declaredVars: {},
+                        referencedVars: [],
+                        children: [],
+                        assignedVars: []
+                    };
+                    trackVariables(firstStatement, topScope, e);
                 }
-                trackVariables(firstStatement, topScope, e);
             }
         }
     });
-
-    // If we didn't find on-start, then create an empty top scope
-    if (!topScope) {
-        topScope = {
-            firstStatement: null,
-            declaredVars: {},
-            referencedVars: [],
-            children: [],
-            assignedVars: []
-        }
-    }
 
     topBlocks.forEach(block => {
         if (block.type === ts.pxtc.ON_START_TYPE) {
             return;
         }
-        trackVariables(block, topScope, e);
+        if (localOnly && block.type !== "constant_definition" && block.type !== "global_definition") {
+            const blockScope: Scope = {
+                parent: topScope,
+                firstStatement: null,
+                declaredVars: {},
+                referencedVars: [],
+                children: [],
+                assignedVars: []
+            };
+            topScope.children.push(blockScope);
+            trackVariables(block, blockScope, e);
+        } else {
+            trackVariables(block, topScope, e);
+        }
     });
 
-    Object.keys(topScope.declaredVars).forEach(varName => {
-        const varID = topScope.declaredVars[varName];
-        if (varID.isConstant) return;
-        delete topScope.declaredVars[varName];
-        const declaringScope = findCommonScope(topScope, varID.id) || topScope;
-        declaringScope.declaredVars[varName] = varID;
-    })
+    if (localOnly) {
+        for (const rootChild of topScope.children) {
+            Object.keys(rootChild.declaredVars).forEach(varName => {
+                const varID = rootChild.declaredVars[varName];
+                if (varID.isConstant || varID.isGlobal) return;
+                delete rootChild.declaredVars[varName];
+                const declaringScope = findCommonScope(rootChild, varID.id) || rootChild;
+                declaringScope.declaredVars[varName] = varID;
+            });
+        }
+    } else {
+        Object.keys(topScope.declaredVars).forEach(varName => {
+            const varID = topScope.declaredVars[varName];
+            if (varID.isConstant || varID.isGlobal) return;
+            delete topScope.declaredVars[varName];
+            const declaringScope = findCommonScope(topScope, varID.id) || topScope;
+            declaringScope.declaredVars[varName] = varID;
+        });
+    }
 
     markDeclarationLocations(topScope, e);
     escapeVariables(topScope, e);
@@ -66,12 +105,12 @@ export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
 
         if (block.type === "variables_get") {
             const name = block.getField("VAR").getText();
-            const info = findOrDeclareVariable(name, currentScope);
+            const info = findOrDeclareVariable(name, currentScope, block);
             currentScope.referencedVars.push(info.id);
         }
         else if (block.type === "variables_set" || block.type === "variables_change") {
             const name = block.getField("VAR").getText();
-            const info = findOrDeclareVariable(name, currentScope);
+            const info = findOrDeclareVariable(name, currentScope, block);
             currentScope.assignedVars.push(info.id);
             currentScope.referencedVars.push(info.id);
         }
@@ -83,6 +122,12 @@ export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
         else if (block.type === "constant_definition") {
             const name = block.getField("VAR").getText();
             const info = findOrDeclareConstant(name);
+            topScope.assignedVars.push(info.id);
+            topScope.referencedVars.push(info.id);
+        }
+        else if (block.type === "global_definition") {
+            const name = block.getField("VAR").getText();
+            const info = findOrDeclareGlobal(name);
             topScope.assignedVars.push(info.id);
             topScope.referencedVars.push(info.id);
         }
@@ -161,15 +206,36 @@ export function trackAllVariables(topBlocks: Blockly.Block[], e: Environment) {
         }
     }
 
-    function findOrDeclareVariable(name: string, scope: Scope): VarInfo {
+    function isWorkspaceGlobalVariable(block: Blockly.Block | undefined, name: string): boolean {
+        if (!block || !block.workspace) return false;
+        const v = block.workspace.getVariableMap()?.getVariable(name, GLOBAL_VARIABLE_TYPE);
+        return !!v;
+    }
+
+    function findOrDeclareGlobal(name: string): VarInfo {
+        if (!topScope.declaredVars[name]) {
+            topScope.declaredVars[name] = {
+                name,
+                type: mkPoint(null),
+                id: id++,
+                isGlobal: true
+            };
+        }
+        return topScope.declaredVars[name];
+    }
+
+    function findOrDeclareVariable(name: string, scope: Scope, block?: Blockly.Block): VarInfo {
         if (scope.declaredVars[name]) {
             return scope.declaredVars[name];
         }
-        else if (scope.parent) {
-            return findOrDeclareVariable(name, scope.parent);
+        else if (scope.parent && (!localOnly || scope.parent !== topScope)) {
+            return findOrDeclareVariable(name, scope.parent, block);
+        }
+        else if (localOnly && (topScope.declaredVars[name]?.isGlobal || isWorkspaceGlobalVariable(block, name))) {
+            return findOrDeclareGlobal(name);
         }
         else {
-            // Declare it in the top scope
+            // Declare it in the enclosing root scope (local block scope when localOnly is active)
             scope.declaredVars[name] = {
                 name,
                 type: mkPoint(null),
@@ -221,6 +287,11 @@ function findCommonScope(current: Scope, varID: number): Scope {
     for (const child of current.children) {
         if (referencedWithinScope(child, varID)) {
             if (assignedWithinScope(child, varID)) {
+                // If `current` has no statement body of its own (e.g. a top-level event/function wrapper),
+                // descend into the single child statement body so declarations stay local inside it.
+                if (!current.firstStatement && current.children.length === 1) {
+                    return findCommonScope(child, varID);
+                }
                 return current;
             }
             if (!ref) {

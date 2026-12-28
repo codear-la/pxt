@@ -10,6 +10,7 @@ import { MsgKey } from "./msg";
 import {
     FUNCTION_RETURN_INPUT_NAME,
     FUNCTION_STACK_ROW_BREAK_NAME,
+    isSeparateProceduresAndFunctionsEnabled,
     readProcedureFunctionMutation,
     syncFunctionReturnInput,
     writeProcedureFunctionMutation,
@@ -170,14 +171,18 @@ export const COMMON_FUNCTION_MIXIN = {
             switch (this.type) {
                 case FUNCTION_CALL_OUTPUT_BLOCK_TYPE:
                 case FUNCTION_CALL_BLOCK_TYPE:
-                    labelText = Blockly.Msg[MsgKey.FUNCTIONS_CALL_TITLE];
+                    labelText = isSeparateProceduresAndFunctionsEnabled()
+                        ? ""
+                        : Blockly.Msg[MsgKey.FUNCTIONS_CALL_TITLE];
                     break;
                 case FUNCTION_DEFINITION_BLOCK_TYPE:
                 case FUNCTION_DECLARATION_BLOCK_TYPE:
                     labelText = Blockly.Msg[MsgKey.FUNCTIONS_DEFNORETURN_TITLE];
                     break;
             }
-            this.appendDummyInput("function_title").appendField(labelText, "function_title");
+            if (labelText) {
+                this.appendDummyInput("function_title").appendField(labelText, "function_title");
+            }
         }
 
         // Create or update the function name (overridden by the block type).

@@ -1,4 +1,6 @@
 import * as Blockly from "blockly";
+import { getFunctionCallReturnCheck } from "../functions/proceduresAndFunctions";
+import { getIfExpressionReturnCheck } from "../logic/ifExpression";
 
 type Shape = Blockly.blockRendering.BaseShape | Blockly.blockRendering.DynamicShape | null;
 /**
@@ -8,7 +10,10 @@ const CUSTOM_SHAPES = {
     FIELD: 0, // special value for fields, not blocks
     OCTAGONAL: 11, // Start from 10 onwards to avoid conflicts
     PUZZLE: 12,
-    TRAPEZOIDAL: 13
+    TRAPEZOIDAL: 13,
+    ITRAPEZOIDAL: 14,
+    LARROW: 15,
+    RARROW: 16
 } as const;
 
 /**
@@ -33,6 +38,9 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
     OCTAGONAL: Shape = null;
     PUZZLE: Shape = null;
     TRAPEZOIDAL: Shape = null;
+    ITRAPEZOIDAL: Shape = null;
+    LARROW: Shape = null;
+    RARROW: Shape = null;
 
     /**
      * Data URI of svg for collapsing a block.
@@ -95,14 +103,20 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
             [this.SHAPES.SQUARE]: 5,
             [this.SHAPES.OCTAGONAL]: 2,
             [this.SHAPES.PUZZLE]: 5,
-            [this.SHAPES.TRAPEZOIDAL]: 3
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
         }, {
             [this.SHAPES.HEXAGONAL]: 2,
             [this.SHAPES.ROUND]: 3,
             [this.SHAPES.SQUARE]: 3,
             [this.SHAPES.OCTAGONAL]: 2,
             [this.SHAPES.PUZZLE]: 3,
-            [this.SHAPES.TRAPEZOIDAL]: 3
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
         });
 
         this.setPaddings(this.SHAPES.PUZZLE, {
@@ -112,14 +126,20 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
             [this.SHAPES.SQUARE]: 6,
             [this.SHAPES.OCTAGONAL]: 6,
             [this.SHAPES.PUZZLE]: 6,
-            [this.SHAPES.TRAPEZOIDAL]: 6
+            [this.SHAPES.TRAPEZOIDAL]: 6,
+            [this.SHAPES.ITRAPEZOIDAL]: 6,
+            [this.SHAPES.LARROW]: 6,
+            [this.SHAPES.RARROW]: 6
         }, {
             [this.SHAPES.HEXAGONAL]: 2,
             [this.SHAPES.ROUND]: 3,
             [this.SHAPES.SQUARE]: 2,
             [this.SHAPES.OCTAGONAL]: 2,
             [this.SHAPES.PUZZLE]: 2,
-            [this.SHAPES.TRAPEZOIDAL]: 2
+            [this.SHAPES.TRAPEZOIDAL]: 2,
+            [this.SHAPES.ITRAPEZOIDAL]: 2,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
         });
 
         this.setPaddings(this.SHAPES.TRAPEZOIDAL, {
@@ -129,14 +149,89 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
             [this.SHAPES.SQUARE]: 6,
             [this.SHAPES.OCTAGONAL]: 6,
             [this.SHAPES.PUZZLE]: 6,
-            [this.SHAPES.TRAPEZOIDAL]: 6
+            [this.SHAPES.TRAPEZOIDAL]: 6,
+            [this.SHAPES.ITRAPEZOIDAL]: 6,
+            [this.SHAPES.LARROW]: 6,
+            [this.SHAPES.RARROW]: 6
         }, {
             [this.SHAPES.HEXAGONAL]: 3,
-            [this.SHAPES.ROUND]: 3,
+            [this.SHAPES.ROUND]: 6,
             [this.SHAPES.SQUARE]: 3,
             [this.SHAPES.OCTAGONAL]: 3,
             [this.SHAPES.PUZZLE]: 3,
-            [this.SHAPES.TRAPEZOIDAL]: 2
+            [this.SHAPES.TRAPEZOIDAL]: 2,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 3,
+            [this.SHAPES.RARROW]: 3
+        });
+
+        this.setPaddings(this.SHAPES.ITRAPEZOIDAL, {
+            [this.SHAPES.FIELD]: 6,
+            [this.SHAPES.HEXAGONAL]: 6,
+            [this.SHAPES.ROUND]: 6,
+            [this.SHAPES.SQUARE]: 6,
+            [this.SHAPES.OCTAGONAL]: 6,
+            [this.SHAPES.PUZZLE]: 6,
+            [this.SHAPES.TRAPEZOIDAL]: 6,
+            [this.SHAPES.ITRAPEZOIDAL]: 6,
+            [this.SHAPES.LARROW]: 6,
+            [this.SHAPES.RARROW]: 6
+        }, {
+            [this.SHAPES.HEXAGONAL]: 3,
+            [this.SHAPES.ROUND]: 6,
+            [this.SHAPES.SQUARE]: 3,
+            [this.SHAPES.OCTAGONAL]: 3,
+            [this.SHAPES.PUZZLE]: 3,
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 2,
+            [this.SHAPES.LARROW]: 3,
+            [this.SHAPES.RARROW]: 3
+        });
+
+        this.setPaddings(this.SHAPES.LARROW, {
+            [this.SHAPES.FIELD]: 4,
+            [this.SHAPES.HEXAGONAL]: 2,
+            [this.SHAPES.ROUND]: 5,
+            [this.SHAPES.SQUARE]: 5,
+            [this.SHAPES.OCTAGONAL]: 2,
+            [this.SHAPES.PUZZLE]: 5,
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
+        }, {
+            [this.SHAPES.HEXAGONAL]: 2,
+            [this.SHAPES.ROUND]: 4,
+            [this.SHAPES.SQUARE]: 3,
+            [this.SHAPES.OCTAGONAL]: 2,
+            [this.SHAPES.PUZZLE]: 3,
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
+        });
+
+        this.setPaddings(this.SHAPES.RARROW, {
+            [this.SHAPES.FIELD]: 4,
+            [this.SHAPES.HEXAGONAL]: 2,
+            [this.SHAPES.ROUND]: 5,
+            [this.SHAPES.SQUARE]: 5,
+            [this.SHAPES.OCTAGONAL]: 2,
+            [this.SHAPES.PUZZLE]: 5,
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
+        }, {
+            [this.SHAPES.HEXAGONAL]: 2,
+            [this.SHAPES.ROUND]: 4,
+            [this.SHAPES.SQUARE]: 3,
+            [this.SHAPES.OCTAGONAL]: 2,
+            [this.SHAPES.PUZZLE]: 3,
+            [this.SHAPES.TRAPEZOIDAL]: 3,
+            [this.SHAPES.ITRAPEZOIDAL]: 3,
+            [this.SHAPES.LARROW]: 2,
+            [this.SHAPES.RARROW]: 2
         });
     }
 
@@ -145,6 +240,9 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
         this.OCTAGONAL = this.makeOctagonal();
         this.PUZZLE = this.makePuzzle();
         this.TRAPEZOIDAL = this.makeTrapezoidal();
+        this.ITRAPEZOIDAL = this.makeITrapezoidal();
+        this.LARROW = this.makeLArrow();
+        this.RARROW = this.makeRArrow();
     }
 
     private setPaddings(paddedShape: number, forOthersInside: Record<number, number>, forInsideOthers: Record<number, number>) {
@@ -343,6 +441,18 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
      * (narrower top, wider bottom).
      */
     protected makeTrapezoidal(): Blockly.blockRendering.DynamicShape {
+        return this.buildTrapezoidalShape(this.SHAPES.TRAPEZOIDAL, false);
+    }
+
+    /**
+     * Builds an inverse trapezoidal dynamic shape with slanted left and right edges
+     * (wider top, narrower bottom).
+     */
+    protected makeITrapezoidal(): Blockly.blockRendering.DynamicShape {
+        return this.buildTrapezoidalShape(this.SHAPES.ITRAPEZOIDAL, true);
+    }
+
+    private buildTrapezoidalShape(shapeType: number, inverse: boolean): Blockly.blockRendering.DynamicShape {
         const maxWidth = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
 
         const getSlant = (height: number): number => {
@@ -356,7 +466,8 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
 
             // Zelos expects every dynamic side path to have net dx === 0 so
             // drawFlatTop_, drawFlatBottom_, and the closing 'z' align cleanly.
-            if (up) {
+            const horizontalFirst = inverse ? !up : up;
+            if (horizontalFirst) {
                 return Blockly.utils.svgPaths.line([
                     Blockly.utils.svgPaths.point(xDir * slant, 0),
                     Blockly.utils.svgPaths.point(-xDir * slant, direction * height),
@@ -369,7 +480,7 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
         };
 
         return {
-            type: this.SHAPES.TRAPEZOIDAL,
+            type: shapeType,
             isDynamic: true,
             width(height: number): number {
                 return getSlant(height);
@@ -394,6 +505,70 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
             },
             pathRightUp(height: number): string {
                 return makeMainPath(height, true, true);
+            },
+        };
+    }
+
+    /**
+     * Builds a left-pointing arrow shape (pointed hexagonal left edge, squared right edge).
+     */
+    protected makeLArrow(): Blockly.blockRendering.DynamicShape {
+        return this.buildArrowShape(this.SHAPES.LARROW, false);
+    }
+
+    /**
+     * Builds a right-pointing arrow shape (squared left edge, pointed hexagonal right edge).
+     */
+    protected makeRArrow(): Blockly.blockRendering.DynamicShape {
+        return this.buildArrowShape(this.SHAPES.RARROW, true);
+    }
+
+    private buildArrowShape(shapeType: number, pointRight: boolean): Blockly.blockRendering.DynamicShape {
+        const maxWidth = this.MAX_DYNAMIC_CONNECTION_SHAPE_WIDTH;
+
+        const makePointedPath = (height: number, up: boolean, right: boolean): string => {
+            const halfHeight = height / 2;
+            const width = Math.min(halfHeight, maxWidth);
+            const direction = up ? -1 : 1;
+            const xDir = right ? 1 : -1;
+
+            return Blockly.utils.svgPaths.line([
+                Blockly.utils.svgPaths.point(xDir * width, direction * halfHeight),
+                Blockly.utils.svgPaths.point(-xDir * width, direction * halfHeight),
+            ]);
+        };
+
+        const makeSquaredPath = (height: number, up: boolean): string => {
+            return Blockly.utils.svgPaths.lineOnAxis('v', (up ? -1 : 1) * height);
+        };
+
+        return {
+            type: shapeType,
+            isDynamic: true,
+            width(height: number): number {
+                const halfHeight = height / 2;
+                return Math.min(halfHeight, maxWidth);
+            },
+            height(height: number): number {
+                return height;
+            },
+            connectionOffsetY(connectionHeight: number): number {
+                return connectionHeight / 2;
+            },
+            connectionOffsetX(connectionWidth: number): number {
+                return -connectionWidth;
+            },
+            pathDown(height: number): string {
+                return pointRight ? makeSquaredPath(height, false) : makePointedPath(height, false, false);
+            },
+            pathUp(height: number): string {
+                return pointRight ? makeSquaredPath(height, true) : makePointedPath(height, true, false);
+            },
+            pathRightDown(height: number): string {
+                return pointRight ? makePointedPath(height, false, true) : makeSquaredPath(height, false);
+            },
+            pathRightUp(height: number): string {
+                return pointRight ? makePointedPath(height, true, true) : makeSquaredPath(height, true);
             },
         };
     }
@@ -587,7 +762,16 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
     override shapeFor(connection: Blockly.RenderedConnection) {
         let config = pxt.appTarget.runtime || {};
         let checks = connection.getCheck();
-        if (!checks && connection.targetConnection) {
+        const sourceBlock = connection.getSourceBlock();
+        if (!checks && connection.type === Blockly.ConnectionType.OUTPUT_VALUE) {
+            if (sourceBlock?.type === "function_call_output") {
+                checks = getFunctionCallReturnCheck(sourceBlock);
+            } else if (sourceBlock?.type === "controls_if_expr") {
+                checks = getIfExpressionReturnCheck(sourceBlock);
+            } else if (connection.targetConnection) {
+                checks = connection.targetConnection.getCheck();
+            }
+        } else if (!checks && connection.targetConnection) {
             checks = connection.targetConnection.getCheck();
         }
         switch (connection.type) {
@@ -627,6 +811,9 @@ export class ConstantProvider extends Blockly.zelos.ConstantProvider {
                     octogonal: this.OCTAGONAL,
                     octagonal: this.OCTAGONAL,
                     trapezoidal: this.TRAPEZOIDAL,
+                    itrapezoidal: this.ITRAPEZOIDAL,
+                    larrow: this.LARROW,
+                    rarrow: this.RARROW,
                     puzzle: this.PUZZLE
                 };
                 return shapeMap[shapeToUseName] || this.ROUNDED!;

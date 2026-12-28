@@ -132,6 +132,20 @@ export function initMath(blockInfo: pxtc.BlocksInfo) {
     msg.MATH_MODULO_TITLE = mathModuloDef.block["MATH_MODULO_TITLE"];
     installBuiltinHelpInfo(mathModuloId);
 
+    // builtin math_constant (π, e, φ, sqrt(2), sqrt(1/2), ∞)
+    if (Blockly.Blocks["math_constant"]) {
+        const origMathConstantInit = Blockly.Blocks["math_constant"].init;
+        Blockly.Blocks["math_constant"].init = function (this: Blockly.Block) {
+            if (origMathConstantInit) {
+                origMathConstantInit.call(this);
+            }
+            const mathColor = pxt.toolbox.getNamespaceColor("math");
+            if (mathColor) {
+                this.setColour(mathColor);
+            }
+        };
+    }
+
     initMathOpBlock();
     initMathRoundBlock();
 }

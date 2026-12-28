@@ -39,6 +39,7 @@ export const testAppTarget: pxt.TargetBundle = {
         continueBlock: true,
         separateProceduresAndFunctions: false,
         forLoopWithStartAndStep: false,
+        localVariablesOnly: false,
         bannedCategories: ["banned"]
     },
     corepkg: undefined

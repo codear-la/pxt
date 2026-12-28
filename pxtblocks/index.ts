@@ -38,6 +38,15 @@ export * from "./breakpointIcon";
 export * from "./blocklyTranslations";
 export { createVariablesFlyoutCategory } from "./builtins/variables";
 export { promptCreateConstant, createConstantsFlyoutBlocks, isConstantsBlocksEnabled } from "./builtins/constants";
+export {
+    promptCreateVariableWithGlobalToggle,
+    createGlobalsFlyoutBlocks,
+    createLocalVariablesFlyoutBlocks,
+    registerVariableDropListener,
+    migrateUntypedVariablesToScoped,
+    setPreservedSelectedBlock,
+    getPreservedSelectedBlock
+} from "./builtins/globals";
 
 export {
     contextMenu,

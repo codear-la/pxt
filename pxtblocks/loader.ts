@@ -20,6 +20,7 @@ import { createFieldEditor, initFieldEditors } from "./fields";
 import { promptTranslateBlock } from "./external";
 import { initVariables } from "./builtins/variables";
 import { initConstants } from "./builtins/constants";
+import { initGlobals } from "./builtins/globals";
 import { getDefsHat } from "./plugins/renderer/constants";
 import { initOnStart } from "./builtins/misc";
 import { initContextMenu } from "./contextMenu";
@@ -717,6 +718,7 @@ function init(blockInfo: pxtc.BlocksInfo) {
     initMath(blockInfo);
     initVariables();
     initConstants();
+    initGlobals();
     initFunctions();
     initLists();
     initLoops();

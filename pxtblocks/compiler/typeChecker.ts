@@ -103,6 +103,7 @@ export function infer(allBlocks: Blockly.Block[], e: Environment, w: Blockly.Wor
                     }
                     break;
                 case "constant_definition":
+                case "global_definition":
                 case "variables_set":
                 case "variables_change":
                     let p1 = lookup(e, b, b.getField("VAR").getText()).type;

@@ -2,6 +2,7 @@ import * as Blockly from "blockly";
 import { createFlyoutGroupLabel, createFlyoutHeadingLabel, mkVariableFieldBlock } from "../toolbox";
 import { installBuiltinHelpInfo, setBuiltinHelpInfo } from "../help";
 import { createConstantsFlyoutBlocks } from "./constants";
+import { GLOBAL_VARIABLE_TYPE, createGlobalsFlyoutBlocks, createLocalVariablesFlyoutBlocks, promptCreateVariableWithGlobalToggle, registerVariableDropListener } from "./globals";
 
 export function initVariables() {
     let varname = lf("{id:var}item");
@@ -22,7 +23,7 @@ export function initVariables() {
                             "type": "field_variable",
                             "name": "VAR",
                             "variable": "%{BKY_VARIABLES_DEFAULT_NAME}",
-                            "variableTypes": [""],
+                            "variableTypes": ["", GLOBAL_VARIABLE_TYPE],
                         },
                     ],
                     "output": null,
@@ -63,7 +64,7 @@ export function initVariables() {
                         "type": "field_variable",
                         "name": "VAR",
                         "variable": "%{BKY_VARIABLES_DEFAULT_NAME}",
-                        "variableTypes": [""],
+                        "variableTypes": ["", GLOBAL_VARIABLE_TYPE],
                     },
                     {
                         "type": "input_value",
@@ -96,7 +97,7 @@ export function initVariables() {
                         "type": "field_variable",
                         "name": "VAR",
                         "variable": varname,
-                        "variableTypes": [""]
+                        "variableTypes": ["", GLOBAL_VARIABLE_TYPE]
                     },
                     {
                         "type": "input_value",
@@ -147,6 +148,7 @@ export function initVariables() {
 }
 
 export function createVariablesFlyoutCategory(workspace: Blockly.WorkspaceSvg): Element[] {
+    registerVariableDropListener(workspace);
     let xmlList: HTMLElement[] = [];
 
     if (!pxt.appTarget.appTheme.hideFlyoutHeadings) {
@@ -162,13 +164,13 @@ export function createVariablesFlyoutCategory(workspace: Blockly.WorkspaceSvg): 
     button.setAttribute('callbackKey', 'CREATE_VARIABLE');
 
     workspace.registerButtonCallback('CREATE_VARIABLE', function (button) {
-        Blockly.Msg.NEW_VARIABLE_TITLE = pxt.Util.rlf("New variable name:");
-        Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace());
+        promptCreateVariableWithGlobalToggle(button.getTargetWorkspace());
     });
 
     xmlList.push(button);
 
-    xmlList = xmlList.concat(flyoutCategoryBlocks(workspace));
+    xmlList = xmlList.concat(createLocalVariablesFlyoutBlocks(workspace));
+    xmlList = xmlList.concat(createGlobalsFlyoutBlocks(workspace));
     xmlList = xmlList.concat(createConstantsFlyoutBlocks(workspace));
     return xmlList;
 }

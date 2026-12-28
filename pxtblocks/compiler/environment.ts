@@ -112,6 +112,7 @@ export interface VarInfo {
     isAssigned?: boolean;
     isFunctionParameter?: boolean;
     isConstant?: boolean;
+    isGlobal?: boolean;
 }
 
 export interface GrayBlock extends Blockly.BlockSvg {
