@@ -180,6 +180,11 @@ export interface PromptOptions extends ConfirmOptions {
     onInputChanged?: (newValue?: string) => void;
     onInputValidation?: (newValue?: string) => string; // return error if any
     forceUpdate?: (forceUpdate: () => void) => void; // pass the forceUpdate function to the caller, for multi-step dialogs
+    showGlobalToggle?: boolean;
+    initialGlobal?: boolean;
+    disableGlobalToggle?: boolean;
+    globalToggleNotice?: string;
+    onGlobalChange?: (isGlobal: boolean) => void;
 }
 
 export interface DialogOptions {

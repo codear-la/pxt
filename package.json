@@ -175,5 +175,11 @@
     "prepare": "node ./scripts/npm-prepare.js",
     "compile-aw": "gh aw compile --strict",
     "hwab": "node tests/hw-ab/hwab.js"
+  },
+  "allowScripts": {
+    "@fortawesome/fontawesome-free@5.15.4": true,
+    "leveldown@5.6.0": true,
+    "puppeteer@25.14.0": true,
+    "ttf2woff2@4.0.5": true
   }
 }

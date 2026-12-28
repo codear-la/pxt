@@ -715,6 +715,15 @@ namespace pxt.blocks {
                     CONSTANT_DEFINITION: Util.blf("set %1 to %2")
                 }
             },
+            'global_definition': {
+                name: Util.lf("define the value of a global variable"),
+                tooltip: Util.lf("Defines this global variable to be equal to the input."),
+                url: '/blocks/variables/assign',
+                category: 'variables',
+                block: {
+                    GLOBAL_DEFINITION: Util.blf("set %1 to %2")
+                }
+            },
             'controls_if': {
                 name: Util.lf("a conditional statement"),
                 tooltip: {

@@ -201,6 +201,15 @@ declare namespace pxt {
     }
 
     interface RuntimeOptions {
+        boolTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'itrapezoidal' | 'larrow' | 'rarrow' | 'puzzle';
+        numberTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'itrapezoidal' | 'larrow' | 'rarrow' | 'puzzle';
+        stringTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'itrapezoidal' | 'larrow' | 'rarrow' | 'puzzle';
+        arrayTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'itrapezoidal' | 'larrow' | 'rarrow' | 'puzzle';
+        otherTypeShape?: 'squared' | 'rounded' | 'hexagonal' | 'octogonal' | 'trapezoidal' | 'itrapezoidal' | 'larrow' | 'rarrow' | 'puzzle';
+        defsTypeShape?: 'squared' | 'hatted';
+        endingBlocksNoContinuation?: boolean;
+        draggablePrototypeInDefinitions?: boolean; // defaults to true; set to false to opt out of outlined draggable call prototype inside procedure/function definitions
+        localVariablesOnly?: boolean; // defaults to true; set to false to allow legacy global variable hoisting across top-level blocks
         mathBlocks?: boolean;
         textBlocks?: boolean;
         listsBlocks?: boolean;

@@ -79,6 +79,7 @@ namespace ts.pxtc.decompiler {
         functionParamIds: pxt.Map<pxt.Map<string>>; // Maps a function name to a map of paramName => paramId
         declaredEnums: pxt.Map<boolean>;
         declaredConstants: pxt.Map<boolean>;
+        declaredGlobals: pxt.Map<boolean>;
         declaredKinds?: pxt.Map<KindDeclarationInfo>;
         tileset: pxt.sprite.legacy.LegacyTileInfo[];
         attrs: (c: pxtc.CallInfo) => pxtc.CommentAttrs;
@@ -393,6 +394,7 @@ namespace ts.pxtc.decompiler {
             declaredFunctions: {},
             declaredEnums: {},
             declaredConstants: {},
+            declaredGlobals: {},
             declaredKinds: {},
             functionParamIds: {},
             attrs: attrs,
@@ -430,6 +432,10 @@ namespace ts.pxtc.decompiler {
             else if (isConstVariableStatement(topLevelNode)) {
                 collectTopLevelConstants(topLevelNode, env.declaredConstants, n => !checkStatement(n, env, false, true), getVariableName)
                     .forEach(constName => enumMembers.push({ name: constName, type: "constant" }));
+            }
+            else if (isTopLevelGlobalVarStatement(topLevelNode)) {
+                collectTopLevelGlobals(topLevelNode, env.declaredGlobals, n => !checkStatement(n, env, false, true), getVariableName)
+                    .forEach(globalName => enumMembers.push({ name: globalName, type: "global" }));
             }
             else if (topLevelNode.kind === SK.EnumDeclaration && !checkStatement(topLevelNode, env, false, true)) {
                 const enumName = (topLevelNode as EnumDeclaration).name.text;
@@ -1099,7 +1105,7 @@ ${output}</xml>`;
                 return getFieldBlock("constants_get", "VAR", name, false, { variabletype: "constant" });
             } else {
                 trackVariableUsage(name, ReferenceType.InBlocksOnly);
-                return getFieldBlock("variables_get", "VAR", name);
+                return getFieldBlock("variables_get", "VAR", name, false, getGlobalFieldAttributes(name, identifier, env.declaredGlobals, env.localReporters, getVariableName));
             }
         }
 
@@ -1712,7 +1718,7 @@ ${output}</xml>`;
                         const renamed = getVariableName(n.left as ts.Identifier);
                         trackVariableUsage(renamed, ReferenceType.InBlocksOnly);
                         r.inputs = [mkValue("VALUE", getTextJoin(n), numberType)];
-                        r.fields = [getField("VAR", renamed)];
+                        r.fields = [getField("VAR", renamed, getGlobalFieldAttributes(renamed, n, env.declaredGlobals, env.localReporters, getVariableName))];
                         return r;
                     }
 
@@ -1723,7 +1729,8 @@ ${output}</xml>`;
                 case SK.MinusEqualsToken:
                     const r = mkStmt("variables_change", n);
                     r.inputs = [mkValue("VALUE", negateNumericNode(n.right), numberType)];
-                    r.fields = [getField("VAR", getVariableName(n.left as ts.Identifier))];
+                    const minusRenamed = getVariableName(n.left as ts.Identifier);
+                    r.fields = [getField("VAR", minusRenamed, getGlobalFieldAttributes(minusRenamed, n, env.declaredGlobals, env.localReporters, getVariableName))];
 
                     return r;
                 default:
@@ -1918,7 +1925,7 @@ ${output}</xml>`;
             // We always do a number shadow even if the variable is not of type number
             const r = mkStmt(changed ? "variables_change" : "variables_set", n.parent || n);
             r.inputs = [getValue("VALUE", value, numberType)];
-            r.fields = [getField("VAR", renamed)]
+            r.fields = [getField("VAR", renamed, getGlobalFieldAttributes(renamed, n, env.declaredGlobals, env.localReporters, getVariableName))]
             return r;
         }
 
@@ -2558,6 +2565,7 @@ ${output}</xml>`;
                 const statement = statements[i];
                 if ((statement.kind === SK.FunctionDeclaration ||
                     (topLevel && isConstantsDecompilerEnabled() && isConstVariableStatement(statement)) ||
+                    (topLevel && isLocalVariablesDecompilerEnabled() && isTopLevelGlobalVarStatement(statement)) ||
                     (statement.kind == SK.ExpressionStatement && isEventExpression(statement as ts.ExpressionStatement))) &&
                     !checkStatement(statement, env, false, topLevel)) {
                     eventStatements.unshift(statement)
@@ -2572,6 +2580,14 @@ ${output}</xml>`;
             for (const statement of eventStatements) {
                 if (isConstVariableStatement(statement)) {
                     U.pushRange(compiledEvents, decompileTopLevelConstStatement(
+                        statement, mkStmt, getValue, getField, getVariableName,
+                        name => trackVariableUsage(name, ReferenceType.InBlocksOnly),
+                        getNodeComments, numberType
+                    ));
+                    continue;
+                }
+                if (isTopLevelGlobalVarStatement(statement)) {
+                    U.pushRange(compiledEvents, decompileTopLevelGlobalStatement(
                         statement, mkStmt, getValue, getField, getVariableName,
                         name => trackVariableUsage(name, ReferenceType.InBlocksOnly),
                         getNodeComments, numberType
@@ -3473,6 +3489,9 @@ ${output}</xml>`;
 
     function isAutoDeclaration(decl: VariableDeclaration) {
         if (isConstantsDecompilerEnabled() && isConstVariableDeclaration(decl)) {
+            return false;
+        }
+        if (isLocalVariablesDecompilerEnabled()) {
             return false;
         }
         if (decl.initializer) {

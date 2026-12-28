@@ -193,12 +193,18 @@ function executeBuiltinOrCustomButtonAction(action: string, blockId: string, fea
 
     if (action === "create_variable" || action === "CREATE_VARIABLE") {
         const activeTreeRow = editor.__lastFlyoutTreeRow;
-        if (BKY.Msg) {
-            BKY.Msg.NEW_VARIABLE_TITLE = pxt.Util.rlf("New variable name:");
+        if (typeof pxtblockly.promptCreateVariableWithGlobalToggle === "function") {
+            pxtblockly.promptCreateVariableWithGlobalToggle(workspace, () => {
+                pxt.runtimeOverrides.refreshActiveFlyout(editor, activeTreeRow);
+            });
+        } else {
+            if (BKY.Msg) {
+                BKY.Msg.NEW_VARIABLE_TITLE = pxt.Util.rlf("New variable name:");
+            }
+            BKY.Variables?.createVariableButtonHandler?.(workspace, () => {
+                pxt.runtimeOverrides.refreshActiveFlyout(editor, activeTreeRow);
+            }, "");
         }
-        BKY.Variables?.createVariableButtonHandler?.(workspace, () => {
-            pxt.runtimeOverrides.refreshActiveFlyout(editor, activeTreeRow);
-        }, "");
         return;
     }
 
@@ -246,9 +252,19 @@ function executeBuiltinOrCustomButtonAction(action: string, blockId: string, fea
     }
 }
 
-function resolveDefaultDynamicBlockXml(blockId: string, editor: any): Element[] {
+function resolveDefaultDynamicBlockXml(blockId: string, editor: any, groupName?: string): Element[] {
     const workspace = editor?.editor;
     if (!workspace) return [];
+
+    const isVarSetChangeGet = blockId === "variables_set" || blockId === "variables_change" || blockId === "variables_get";
+    if (isVarSetChangeGet && groupName === "globals" && typeof pxtblockly.createGlobalsFlyoutBlocks === "function") {
+        const globalElems = pxtblockly.createGlobalsFlyoutBlocks(workspace) || [];
+        return globalElems.filter(el => el?.getAttribute?.("type") === blockId);
+    }
+    if (isVarSetChangeGet && groupName === "local" && typeof pxtblockly.createLocalVariablesFlyoutBlocks === "function") {
+        const localElems = pxtblockly.createLocalVariablesFlyoutBlocks(workspace) || [];
+        return localElems.filter(el => el?.getAttribute?.("type") === blockId);
+    }
 
     if (typeof pxtblockly.createVariablesFlyoutCategory === "function") {
         const varElems = pxtblockly.createVariablesFlyoutCategory(workspace) || [];
@@ -706,7 +722,7 @@ export function installRuntimeBlockOverrides(editor: any): void {
                 if (customDynamic !== undefined) {
                     return Array.isArray(customDynamic) ? customDynamic : [];
                 }
-                return resolveDefaultDynamicBlockXml(blockId, this);
+                return resolveDefaultDynamicBlockXml(blockId, this, block?.attributes?.group);
             }
 
             const rawResult: Element[] = origGetBlockXml.call(this, block, ignoregap, shadow);
@@ -767,7 +783,32 @@ export function installRuntimeBlockOverrides(editor: any): void {
                     return !pxt.runtimeOverrides.isBlockHidden(type, config);
                 })
                 : [];
-            const res = origShowFlyoutInternal.call(this, sanitized, flyoutName, skipCache);
+            // Strip empty group labels (labels followed immediately by another group label or end of flyout)
+            const cleaned: Element[] = [];
+            for (let i = 0; i < sanitized.length; i++) {
+                const el = sanitized[i];
+                const isGroupLabel = el.tagName?.toLowerCase() === "label"
+                    && (el.getAttribute?.("web-class") || "").indexOf("blocklyFlyoutGroupLabel") >= 0;
+                if (isGroupLabel) {
+                    let hasContentAfter = false;
+                    for (let j = i + 1; j < sanitized.length; j++) {
+                        const next = sanitized[j];
+                        const tag = next.tagName?.toLowerCase();
+                        if (tag === "block" || tag === "button") {
+                            hasContentAfter = true;
+                            break;
+                        }
+                        if (tag === "label" && (next.getAttribute?.("web-class") || "").indexOf("blocklyFlyoutGroupLabel") >= 0) {
+                            break;
+                        }
+                    }
+                    if (!hasContentAfter) {
+                        continue;
+                    }
+                }
+                cleaned.push(el);
+            }
+            const res = origShowFlyoutInternal.call(this, cleaned, flyoutName, skipCache);
             applyConfiguredBlockColors(config, this);
             return res;
         };

@@ -10,6 +10,7 @@ import { FunctionManager } from "./functionManager";
 import { newFunctionMutation } from "./blocks/functionDeclarationBlock";
 import { getAllFunctionDefinitionBlocks, getDefinition } from "./utils";
 import { FieldImageNoText } from "../../fields/field_imagenotext";
+import { getDefsHat } from "../renderer/constants";
 
 export const FUNCTION_RETURN_INPUT_NAME = "RETURN_VALUE";
 export const FUNCTION_STACK_ROW_BREAK_NAME = "STACK_ROW_BREAK";
@@ -80,23 +81,134 @@ export function isProcedureBlock(block: Blockly.Block | null | undefined): boole
 }
 
 /**
- * Returns the localized header label ("procedure" vs "function") for a definition/declaration block.
+ * Returns the localized header label ("on calling the procedure" vs "on calling the function")
+ * for a definition/declaration block.
  */
 export function getFunctionOrProcedureTitle(block: Blockly.Block): string {
     return isProcedureBlock(block)
-        ? pxt.Util.rlf("procedure")
-        : pxt.Util.rlf("function");
+        ? pxt.Util.rlf("on calling the procedure")
+        : pxt.Util.rlf("on calling the function");
+}
+
+function resolveReturnExpressionCheck(
+    expr: Blockly.Block | null | undefined,
+    visited: Set<string>
+): string[] | null {
+    if (!expr) return null;
+    if (expr.type === FUNCTION_CALL_OUTPUT_BLOCK_TYPE) {
+        return getFunctionCallReturnCheck(expr, visited);
+    }
+    if (expr.type === "controls_if_expr") {
+        const thenTarget = expr.getInput("THEN")?.connection?.targetBlock();
+        const elseTarget = expr.getInput("ELSE")?.connection?.targetBlock();
+        const thenCheck = resolveReturnExpressionCheck(thenTarget, visited);
+        const elseCheck = resolveReturnExpressionCheck(elseTarget, visited);
+        if (thenCheck && elseCheck) {
+            return thenCheck[0] === elseCheck[0] ? thenCheck : null;
+        }
+        return thenCheck || elseCheck;
+    }
+    const check = expr.outputConnection?.getCheck();
+    return check && check.length > 0 ? check : null;
+}
+
+/**
+ * Infers the Blockly connection check (e.g. `["Boolean"]`, `["Number"]`, `["String"]`, `["Array"]`)
+ * for a value-returning `function_definition` block based on its return expressions.
+ * Returns `null` when the return type is untyped or ambiguous (`otherTypeShape` / default).
+ */
+export function getFunctionDefinitionReturnCheck(
+    defBlock: Blockly.Block | null | undefined,
+    visited: Set<string> = new Set<string>()
+): string[] | null {
+    if (!defBlock || defBlock.type !== FUNCTION_DEFINITION_BLOCK_TYPE || isProcedureBlock(defBlock)) {
+        return null;
+    }
+    const fnName = (defBlock as CommonFunctionBlock).getName?.();
+    if (fnName) {
+        if (visited.has(fnName)) return null;
+        visited.add(fnName);
+    }
+
+    const checks: (string[] | null)[] = [];
+    let hasInnerReturn = false;
+
+    if (typeof defBlock.getDescendants === "function") {
+        for (const child of defBlock.getDescendants(false)) {
+            if (child && child.type === "function_return") {
+                hasInnerReturn = true;
+                const innerTarget = child.getInput(FUNCTION_RETURN_INPUT_NAME)?.connection?.targetBlock();
+                checks.push(resolveReturnExpressionCheck(innerTarget, visited));
+            }
+        }
+    }
+
+    const retTarget = defBlock.getInput(FUNCTION_RETURN_INPUT_NAME)?.connection?.targetBlock();
+    if (retTarget) {
+        const isDefaultUnreachableShadow = hasInnerReturn
+            && typeof retTarget.isShadow === "function"
+            && retTarget.isShadow()
+            && retTarget.type === "math_number"
+            && retTarget.getFieldValue("NUM") == "0";
+        if (!isDefaultUnreachableShadow) {
+            checks.push(resolveReturnExpressionCheck(retTarget, visited));
+        }
+    }
+
+    let unified: string[] | null = null;
+    for (const c of checks) {
+        if (!c || c.length === 0) {
+            return null;
+        }
+        if (!unified) {
+            unified = c;
+        } else if (unified[0] !== c[0]) {
+            return null;
+        }
+    }
+    return unified;
+}
+
+/**
+ * Resolves the Blockly connection check for a `function_call_output` block by looking up
+ * its matching `function_definition` on the workspace (or parent workspace when in a flyout).
+ */
+export function getFunctionCallReturnCheck(
+    callBlock: Blockly.Block | null | undefined,
+    visited: Set<string> = new Set<string>()
+): string[] | null {
+    if (!callBlock || callBlock.type !== FUNCTION_CALL_OUTPUT_BLOCK_TYPE) {
+        return null;
+    }
+    const name = (callBlock as CommonFunctionBlock).getName?.()
+        || callBlock.getField("function_name")?.getText?.()
+        || "";
+    if (!name || !callBlock.workspace) return null;
+
+    const ws = callBlock.workspace as Blockly.WorkspaceSvg;
+    const searchWs = (ws.isFlyout && ws.targetWorkspace) ? ws.targetWorkspace : ws;
+    const def = getDefinition(name, searchWs);
+    if (!def) return null;
+    return getFunctionDefinitionReturnCheck(def, visited);
+}
+
+function isDefinitionOrDeclarationBlock(block: Blockly.Block | null | undefined): boolean {
+    return !!block && (
+        block.type === FUNCTION_DEFINITION_BLOCK_TYPE
+        || block.type === FUNCTION_DECLARATION_BLOCK_TYPE
+    );
 }
 
 /**
  * Updates the `function_title` field and clears the cap hat when procedure/function separation is active.
  */
 export function updateFunctionBlockTitle(block: Blockly.Block): void {
-    if (!block || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
-    b.hat = "";
+    const hat = getDefsHat();
+    b.hat = hat;
     if ((b as any).style) {
-        (b as any).style = { ...(b as any).style, hat: "" };
+        (b as any).style = { ...(b as any).style, hat };
     }
     const titleField = b.getField("function_title");
     if (titleField) {
@@ -215,7 +327,7 @@ export function setupReturnShadow(retInput: Blockly.Input, workspace: Blockly.Wo
  * `function_definition` and `function_declaration` blocks when procedure/function separation is enabled.
  */
 export function syncFunctionReturnInput(block: Blockly.Block): void {
-    if (!block || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     updateFunctionBlockTitle(b);
 
@@ -393,6 +505,13 @@ export function syncFunctionReturnInput(block: Blockly.Block): void {
                         }
                     }
                     syncFunctionReturnInput(blk);
+                    if (blk instanceof Blockly.BlockSvg && blk.rendered) {
+                        blk.queueRender();
+                    }
+                } else if (blk && blk.type === FUNCTION_CALL_OUTPUT_BLOCK_TYPE) {
+                    if (blk instanceof Blockly.BlockSvg && blk.rendered) {
+                        blk.queueRender();
+                    }
                 }
             }
         });
@@ -403,7 +522,7 @@ export function syncFunctionReturnInput(block: Blockly.Block): void {
  * Serializes `isprocedure` and `has_stack` onto `<mutation>` when procedure/function separation is enabled.
  */
 export function writeProcedureFunctionMutation(block: CommonFunctionBlock, container: Element): void {
-    if (!container || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!container || !isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     const isProc = isProcedureBlock(b);
     container.setAttribute("isprocedure", isProc ? "true" : "false");
@@ -416,7 +535,7 @@ export function writeProcedureFunctionMutation(block: CommonFunctionBlock, conta
  * Deserializes `isprocedure` and `has_stack` from `<mutation>` when procedure/function separation is enabled.
  */
 export function readProcedureFunctionMutation(block: CommonFunctionBlock, xmlElement: Element): void {
-    if (!xmlElement || !isSeparateProceduresAndFunctionsEnabled()) return;
+    if (!xmlElement || !isDefinitionOrDeclarationBlock(block) || !isSeparateProceduresAndFunctionsEnabled()) return;
     const b = block as ProcedureOrFunctionBlock;
     if (xmlElement.hasAttribute("isprocedure")) {
         b.__isProcedure = xmlElement.getAttribute("isprocedure") === "true";

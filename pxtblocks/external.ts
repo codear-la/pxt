@@ -60,6 +60,11 @@ export function setOnWorkspaceContextMenu(impl: (workspace: Blockly.WorkspaceSvg
 export interface PromptOptions {
     placeholder: string;
     buttons?: PromptButton[];
+    showGlobalToggle?: boolean;
+    initialGlobal?: boolean;
+    disableGlobalToggle?: boolean;
+    globalToggleNotice?: string;
+    onGlobalChange?: (isGlobal: boolean) => void;
 }
 
 // from webapp/src/sui.ts ModalButton

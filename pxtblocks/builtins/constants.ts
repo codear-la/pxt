@@ -1,6 +1,8 @@
 import * as Blockly from "blockly";
 import { createFlyoutGroupLabel, mkVariableFieldBlock } from "../toolbox";
 import { setBuiltinHelpInfo } from "../help";
+import { getDefsHat } from "../plugins/renderer/constants";
+import { GLOBAL_VARIABLE_TYPE, promptCreateVariableWithGlobalToggle } from "./globals";
 
 export const CONSTANT_DEFINITION_BLOCK_TYPE = "constant_definition";
 export const CONSTANTS_GET_BLOCK_TYPE = "constants_get";
@@ -12,6 +14,13 @@ export const CONSTANT_VARIABLE_TYPE = "constant";
  */
 export function isConstantsBlocksEnabled(): boolean {
     return !(pxt.appTarget && pxt.appTarget.runtime && pxt.appTarget.runtime.constantsBlocks === false);
+}
+
+function getConstantBlockColour(): string | undefined {
+    const varColor = pxt.toolbox.getNamespaceColor("variables");
+    if (!varColor) return undefined;
+    const parsed = Blockly.utils.colour.parse(varColor);
+    return parsed ? Blockly.utils.colour.blend("#000000", parsed, 0.25) : varColor;
 }
 
 /**
@@ -51,9 +60,14 @@ export function initConstants(): void {
                 "tooltip": "%{BKY_VARIABLES_SET_TOOLTIP}",
                 "helpUrl": "%{BKY_VARIABLES_SET_HELPURL}"
             });
+            (this as any).hat = getDefsHat();
 
             if (constDefMeta) {
                 setBuiltinHelpInfo(this, constDefId);
+            }
+            const constantColor = getConstantBlockColour();
+            if (constantColor) {
+                this.setColour(constantColor);
             }
         },
         customContextMenu: function (this: Blockly.BlockSvg, options: any[]) {
@@ -106,6 +120,10 @@ export function initConstants(): void {
             if (constGetMeta) {
                 setBuiltinHelpInfo(this, constGetId);
             }
+            const constantColor = getConstantBlockColour();
+            if (constantColor) {
+                this.setColour(constantColor);
+            }
         },
         customContextMenu: function (this: Blockly.BlockSvg, options: any[]) {
             if (!(this.workspace?.options?.readOnly) && !this.isInFlyout) {
@@ -150,6 +168,16 @@ export function promptCreateConstant(workspace: Blockly.WorkspaceSvg, onCreated?
     }, CONSTANT_VARIABLE_TYPE);
 }
 
+function isConstantFieldVariable(field: Blockly.FieldVariable): boolean {
+    const getVarTypes = (field as any).getVariableTypes;
+    const varTypes: string[] = typeof getVarTypes === "function" ? getVarTypes.call(field) : [];
+    if (varTypes.length === 1 && varTypes[0] === CONSTANT_VARIABLE_TYPE) {
+        return true;
+    }
+    const sourceType = field.getSourceBlock()?.type;
+    return sourceType === CONSTANT_DEFINITION_BLOCK_TYPE || sourceType === CONSTANTS_GET_BLOCK_TYPE;
+}
+
 /**
  * Adapts dropdown option labels on `FieldVariable` when bound to `"constant"` variables.
  */
@@ -157,8 +185,7 @@ export function customizeConstantVariableDropdown(
     field: Blockly.FieldVariable,
     options: Blockly.MenuOption[]
 ): Blockly.MenuOption[] {
-    const defaultType = (field as any).defaultType_ || "";
-    if (defaultType !== CONSTANT_VARIABLE_TYPE) {
+    if (!isConstantFieldVariable(field)) {
         return options;
     }
 
@@ -194,12 +221,17 @@ export function handleConstantFieldVariableSelection(
         return false;
     }
 
-    const defaultType: string = (field as any).defaultType_ || "";
+    const isConst = isConstantFieldVariable(field);
+    const getVarTypes = (field as any).getVariableTypes;
+    const varTypes: string[] = typeof getVarTypes === "function" ? getVarTypes.call(field) : [];
+    const defaultType = isConst
+        ? CONSTANT_VARIABLE_TYPE
+        : (varTypes.length === 1 ? varTypes[0] : "");
     const id = menuItem.getValue();
 
     if (id === "CREATE_VARIABLE") {
         const ws = sourceBlock.workspace as Blockly.WorkspaceSvg;
-        if (defaultType === CONSTANT_VARIABLE_TYPE) {
+        if (isConst) {
             promptCreateConstant(ws, name => {
                 if (!name) return;
                 const newVar = ws.getVariableMap().getVariable(name, CONSTANT_VARIABLE_TYPE);
@@ -210,18 +242,20 @@ export function handleConstantFieldVariableSelection(
             return true;
         }
 
-        Blockly.Msg.NEW_VARIABLE_TITLE = pxt.Util.rlf("New variable name:");
-        Blockly.Variables.createVariableButtonHandler(ws, name => {
-            if (!name) return;
-            const newVar = ws.getVariableMap().getVariable(name, defaultType);
-            if (newVar) {
-                field.setValue(newVar.getId());
-            }
-        }, defaultType);
+        promptCreateVariableWithGlobalToggle(
+            ws,
+            (_name, _isGlobal, createdVarId) => {
+                if (createdVarId) {
+                    field.setValue(createdVarId);
+                }
+            },
+            defaultType === GLOBAL_VARIABLE_TYPE,
+            sourceBlock
+        );
         return true;
     }
 
-    if (defaultType === CONSTANT_VARIABLE_TYPE && (id === "RENAME_VARIABLE_ID" || id === "DELETE_VARIABLE_ID")) {
+    if (isConst && (id === "RENAME_VARIABLE_ID" || id === "DELETE_VARIABLE_ID")) {
         const prevRename = Blockly.Msg.RENAME_VARIABLE_TITLE;
         const prevDelete = Blockly.Msg.DELETE_VARIABLE_CONFIRMATION;
         Blockly.Msg.RENAME_VARIABLE_TITLE = pxt.Util.rlf("Rename all '%1' constants to:");

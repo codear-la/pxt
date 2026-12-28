@@ -348,8 +348,8 @@ export class Editor extends toolboxeditor.ToolboxEditor {
         // store ids when using github
         let xml = pxtblockly.saveWorkspaceXml(this.editor, forceKeepIds ||
             (!normalize && this.parent.state
-            && this.parent.state.header
-            && !!this.parent.state.header.githubId));
+                && this.parent.state.header
+                && !!this.parent.state.header.githubId));
         // strip out id, x, y attributes
         if (normalize) xml = xml.replace(/(x|y|id)="[^"]*"/g, '')
         pxt.debug(xml)
@@ -370,6 +370,7 @@ export class Editor extends toolboxeditor.ToolboxEditor {
             const xml = Blockly.utils.xml.textToDom(text);
             this.cleanXmlForWorkspace(xml);
             pxtblockly.domToWorkspaceNoEvents(xml, this.editor);
+            pxtblockly.migrateUntypedVariablesToScoped(this.editor);
 
             this.initLayout(xml);
             this.editor.clearUndo();
@@ -520,14 +521,38 @@ export class Editor extends toolboxeditor.ToolboxEditor {
 
         pxtblockly.external.setPrompt((message, defaultValue, callback, options?: Partial<core.PromptOptions>) => {
             this.setFlyoutForceOpen(true);
-            return core.promptAsync({
+            const promptOptions: core.PromptOptions = {
                 header: message,
                 initialValue: defaultValue,
                 agreeLbl: lf("Ok"),
                 hasCloseIcon: true,
                 size: "tiny",
                 ...options
-            }).then(value => {
+            };
+            if (options?.showGlobalToggle) {
+                promptOptions.jsx = (
+                    <div style={{ marginTop: "1em" }}>
+                        <div className={`ui toggle checkbox ${options.disableGlobalToggle ? "disabled" : ""}`}>
+                            <input
+                                type="checkbox"
+                                id="pxt-global-var-toggle"
+                                defaultChecked={!!options.initialGlobal}
+                                disabled={!!options.disableGlobalToggle}
+                                onChange={e => options.onGlobalChange?.(e.target.checked)}
+                            />
+                            <label htmlFor="pxt-global-var-toggle">
+                                {pxt.Util.rlf("use as global variable")}
+                            </label>
+                        </div>
+                        {!!options.globalToggleNotice && (
+                            <div style={{ marginTop: "0.5em", fontSize: "0.9em", opacity: 0.8 }}>
+                                {options.globalToggleNotice}
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+            return core.promptAsync(promptOptions).then(value => {
                 this.setFlyoutForceOpen(false);
                 callback(value);
             })
@@ -581,7 +606,7 @@ export class Editor extends toolboxeditor.ToolboxEditor {
         if (!this.flyoutNavigatorInitialized) {
             assertMethod(Blockly.FlyoutNavigator.prototype, "getOutNode");
             const oldFlyoutGetOutNode = Blockly.FlyoutNavigator.prototype.getOutNode;
-            Blockly.FlyoutNavigator.prototype.getOutNode = function(_node?: Blockly.IFocusableNode | null, _bypassAdjustments = false) {
+            Blockly.FlyoutNavigator.prototype.getOutNode = function (_node?: Blockly.IFocusableNode | null, _bypassAdjustments = false) {
                 const toolbox = that.editor.getToolbox();
                 if (!toolbox || !that.toolbox) return oldFlyoutGetOutNode.call(this, _node, _bypassAdjustments);
 
@@ -598,17 +623,54 @@ export class Editor extends toolboxeditor.ToolboxEditor {
             this.flyoutNavigatorInitialized = true;
         }
         assertMethod(Blockly.Toolbox.prototype, "getFocusableElement");
-        Blockly.Toolbox.prototype.getFocusableElement = function() {
+        Blockly.Toolbox.prototype.getFocusableElement = function () {
             return that.getToolboxDiv()?.querySelector(".blocklyTreeRoot [role=tree]") as HTMLElement ?? that.getBlocksAreaDiv();
         };
         assertMethod(Blockly.Toolbox.prototype, "getRestoredFocusableNode");
-        Blockly.Toolbox.prototype.getRestoredFocusableNode = function() {
+        Blockly.Toolbox.prototype.getRestoredFocusableNode = function () {
             return null;
         };
         assertMethod(Blockly.Toolbox.prototype, "onTreeFocus");
-        Blockly.Toolbox.prototype.onTreeFocus = function() {
+        Blockly.Toolbox.prototype.onTreeFocus = function () {
             return;
         };
+        // Preserve the selected block when clicking into the toolbox/flyout so scoped
+        // categories (such as Variables) know which definition block is active.
+        pxtblockly.registerVariableDropListener?.(this.editor);
+        document.addEventListener("pointerdown", (e: PointerEvent) => {
+            if (!this.editor) return;
+            const target = e.target as Element | null;
+            if (!target) return;
+            if (target.closest(".blocklyToolbox, .blocklyToolboxDiv, .blocklyTreeRow, .blocklyFlyout, .ui.modal")) {
+                const cur = Blockly.getSelected() as unknown as Blockly.Block | null;
+                if (cur && cur.workspace === this.editor) {
+                    pxtblockly.setPreservedSelectedBlock?.(this.editor, cur);
+                }
+            } else if (target.closest(".blocklyMainBackground")) {
+                pxtblockly.setPreservedSelectedBlock?.(this.editor, null);
+            }
+        }, true);
+
+        this.editor.addChangeListener((e: Blockly.Events.Abstract) => {
+            if (e.type === Blockly.Events.SELECTED) {
+                const selEv = e as Blockly.Events.Selected;
+                if (selEv.newElementId) {
+                    pxtblockly.setPreservedSelectedBlock?.(this.editor, this.editor.getBlockById(selEv.newElementId));
+                } else {
+                    const activeEl = document.activeElement as Element | null;
+                    if (!activeEl || !activeEl.closest(".blocklyToolbox, .blocklyToolboxDiv, .blocklyTreeRow, .blocklyFlyout, .ui.modal")) {
+                        pxtblockly.setPreservedSelectedBlock?.(this.editor, null);
+                    }
+                }
+            } else if (e.type === Blockly.Events.BLOCK_DELETE) {
+                const delEv = e as Blockly.Events.BlockDelete;
+                const preserved = pxtblockly.getPreservedSelectedBlock?.(this.editor);
+                if (preserved && (preserved.isDisposed?.() || delEv.ids?.indexOf(preserved.id) >= 0)) {
+                    pxtblockly.setPreservedSelectedBlock?.(this.editor, null);
+                }
+            }
+        });
+
         assertMethod(Blockly.Toolbox.prototype, "setSelectedItem");
         Blockly.Toolbox.prototype.setSelectedItem = function (newItem: Blockly.ISelectableToolboxItem | null) {
             if (newItem === null) {
@@ -910,8 +972,10 @@ export class Editor extends toolboxeditor.ToolboxEditor {
             canImport: kind => this.backpackAvailable(kind),
             canDrop: target => target instanceof Element && !target.closest(".blocklyFlyout")
                 && target.closest(".blocklyWorkspace") === this.editor.getSvgGroup(),
-            assetEditorContext: () => ({ blocksInfo: this.blockInfo, gallery: pxt.react.getTilemapProject().saveGallerySnapshot(),
-                palette: pxt.appTarget.runtime.palette.slice() }),
+            assetEditorContext: () => ({
+                blocksInfo: this.blockInfo, gallery: pxt.react.getTilemapProject().saveGallerySnapshot(),
+                palette: pxt.appTarget.runtime.palette.slice()
+            }),
             importAsync: (item, position) => this.importFromBackpackAsync(item, position)
         });
 
@@ -1008,7 +1072,7 @@ export class Editor extends toolboxeditor.ToolboxEditor {
                 }
                 else {
                     if (shouldRestartSim) {
-                        this.parent.startSimulator({background: true});
+                        this.parent.startSimulator({ background: true });
                     }
                 }
             }
@@ -1252,7 +1316,7 @@ export class Editor extends toolboxeditor.ToolboxEditor {
     }
 
     startDebugger() {
-        pxt.tickEvent('errorList.startDebugger', {lang: "blocks"}, { interactiveConsent: true })
+        pxt.tickEvent('errorList.startDebugger', { lang: "blocks" }, { interactiveConsent: true })
         this.parent.toggleDebugging()
     }
 
@@ -1428,11 +1492,11 @@ export class Editor extends toolboxeditor.ToolboxEditor {
             showConfetti: false,
             numberFinalStep: true,
             footer: <AIFooter onFeedbackSelected={positive => this.handleErrorHelpFeedback(positive, {
-                    type: "tour",
-                    tourStepCount: response.explanationSteps.length,
-                    errorCount: this.errors.length,
-                    invalidBlockIdCount: invalidBlockIdCount,
-                })} />
+                type: "tour",
+                tourStepCount: response.explanationSteps.length,
+                errorCount: this.errors.length,
+                invalidBlockIdCount: invalidBlockIdCount,
+            })} />
         };
     }
 
@@ -1529,11 +1593,11 @@ export class Editor extends toolboxeditor.ToolboxEditor {
         pxt.perf.measureStart(Measurements.UpdateToolbox)
         const debugging = !!this.parent.state.debugging;
         let debuggerToolbox = debugging ? <DebuggerToolbox
-                ref={this.handleDebuggerToolboxRef}
-                parent={this.parent}
-                apis={this.blockInfo.apis.byQName}
-                showCallStack={experiments.isEnabled("advancedBlockDebugger")}
-            /> : <div />;
+            ref={this.handleDebuggerToolboxRef}
+            parent={this.parent}
+            apis={this.blockInfo.apis.byQName}
+            showCallStack={experiments.isEnabled("advancedBlockDebugger")}
+        /> : <div />;
 
         if (debugging) {
             this.toolbox.hide();
@@ -1980,7 +2044,7 @@ export class Editor extends toolboxeditor.ToolboxEditor {
                     colour: c.color,
                     contents: [] as Blockly.utils.toolbox.ToolboxItemInfo[]
                 }));
-                this.editor.getToolbox().render({contents: allCategoriesToToolboxItemInfo});
+                this.editor.getToolbox().render({ contents: allCategoriesToToolboxItemInfo });
             } else {
                 this.showFlyoutOnlyToolbox();
             }
@@ -2078,7 +2142,12 @@ export class Editor extends toolboxeditor.ToolboxEditor {
         blockCanvas.ariaLabel = lf("{0} blocks", categoryName);
     }
 
+    private restoringSelectionForFlyout: boolean = false;
+
     public hideFlyout() {
+        if (this.restoringSelectionForFlyout) {
+            return;
+        }
         if (this.editor.getToolbox()) {
             this.ignoreFlyoutPreviousNode = true;
             this.editor.getFlyout().hide();
@@ -2408,6 +2477,20 @@ export class Editor extends toolboxeditor.ToolboxEditor {
         const flyout = this.editor.getFlyout();
         flyout.show(xmlList);
         flyout.scrollToStart();
+
+        const preserved = pxtblockly.getPreservedSelectedBlock?.(this.editor);
+        if (preserved && !preserved.isDisposed?.() && !Blockly.getSelected()) {
+            setTimeout(() => {
+                if (!preserved.isDisposed?.() && !Blockly.getSelected() && !document.querySelector(".ui.modal.visible.active")) {
+                    this.restoringSelectionForFlyout = true;
+                    try {
+                        Blockly.getFocusManager().focusNode(preserved as Blockly.BlockSvg);
+                    } finally {
+                        this.restoringSelectionForFlyout = false;
+                    }
+                }
+            }, 0);
+        }
     }
 
     // For editors that have no toolbox
@@ -2724,9 +2807,11 @@ export class Editor extends toolboxeditor.ToolboxEditor {
             backpack.validateBackpackItem(item);
         } catch (error) {
             if (!isCurrentCapture()) return;
-            await core.confirmAsync({ header: lf("Cannot save this snippet"),
+            await core.confirmAsync({
+                header: lf("Cannot save this snippet"),
                 body: backpackUserErrorMessage(error, lf("This block could not be saved to your backpack.")),
-                hideCancel: true, agreeLbl: lf("OK") });
+                hideCancel: true, agreeLbl: lf("OK")
+            });
             return;
         }
         // Retain the captured item/ID for an explicit retry after a failed local save or upload.
@@ -2739,9 +2824,11 @@ export class Editor extends toolboxeditor.ToolboxEditor {
                 return;
             } catch (error) {
                 if (!isCurrentCapture()) return;
-                const retry = await core.confirmAsync({ header: lf("Backpack was not saved"),
+                const retry = await core.confirmAsync({
+                    header: lf("Backpack was not saved"),
                     body: backpackUserErrorMessage(error, lf("Could not save your backpack. Please try again.")),
-                    agreeLbl: lf("Retry") });
+                    agreeLbl: lf("Retry")
+                });
                 if (!retry) return;
             }
         }
@@ -2750,9 +2837,11 @@ export class Editor extends toolboxeditor.ToolboxEditor {
     private async importFromBackpackAsync(item: pxt.auth.BackpackItem, position?: backpack.BackpackImportPosition): Promise<boolean> {
         if (!this.backpackAvailable(item.kind)) throw new BackpackUserError(lf("Open an editable Blocks project to add this snippet."));
         const host = this.createSnippetHost();
-        return addBackpackToProjectAsync(item, { ...host, isCurrent: () => host.isCurrent()
-            && backpack.isBackpackEnabled() && (item.kind !== "asset" || backpack.isBackpackAssetsEnabled())
-            && (item.kind === "asset" || !this.parent.state.header?.tutorial && !this.parent.isTutorial()) }, position);
+        return addBackpackToProjectAsync(item, {
+            ...host, isCurrent: () => host.isCurrent()
+                && backpack.isBackpackEnabled() && (item.kind !== "asset" || backpack.isBackpackAssetsEnabled())
+                && (item.kind === "asset" || !this.parent.state.header?.tutorial && !this.parent.isTutorial())
+        }, position);
     }
 
     private createSnippetHost(): BackpackProjectHost {
@@ -2957,7 +3046,7 @@ function resolveLocalizedMarkdown(url: string) {
     const [initialLang, baseLang, initialLangLowerCase] = pxt.Util.normalizeLanguageCode(pxt.Util.userLanguage());
     const priorityOrder = [initialLang, initialLangLowerCase, baseLang].filter((lang) => typeof lang === "string")
     const pathsToTest = [
-        ...priorityOrder.map(lang =>`${dirName}/_locales/${lang}/${fileName}`),
+        ...priorityOrder.map(lang => `${dirName}/_locales/${lang}/${fileName}`),
         url
     ]
 

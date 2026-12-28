@@ -1,6 +1,10 @@
 import * as Blockly from "blockly";
 import { CollapsedInputRow, isCollapsedInputRow } from "./collapsedInputRow";
 import { ConstantProvider } from "./constants";
+import {
+    getFunctionPrototypeInRowSpacing,
+    getFunctionPrototypeSpacerRowHeight,
+} from "../functions/functionPrototype";
 
 /**
  * FIXME: 99% of this is straight from the Blocky implementation with only
@@ -9,6 +13,24 @@ import { ConstantProvider } from "./constants";
  */
 export class RenderInfo extends Blockly.zelos.RenderInfo {
     constants_: ConstantProvider;
+
+    override getInRowSpacing_(
+        prev: Blockly.blockRendering.Measurable | null,
+        next: Blockly.blockRendering.Measurable | null
+    ): number {
+        const protoSpacing = getFunctionPrototypeInRowSpacing(this, prev, next);
+        if (protoSpacing !== undefined) return protoSpacing;
+        return super.getInRowSpacing_(prev, next);
+    }
+
+    override getSpacerRowHeight_(
+        prev: Blockly.blockRendering.Row,
+        next: Blockly.blockRendering.Row
+    ): number {
+        const protoHeight = getFunctionPrototypeSpacerRowHeight(this, prev, next);
+        if (protoHeight !== undefined) return protoHeight;
+        return super.getSpacerRowHeight_(prev, next);
+    }
 
     override measure(): void {
         if (this.block_) {

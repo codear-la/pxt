@@ -180,9 +180,12 @@ export function createShadowValue(info: pxtc.BlocksInfo, p: pxt.blocks.BlockPara
         }
         else {
             const rawVal = defaultValue || typeInfo.defaultValue;
-            const displayVal = (shadowId === "variables_get" && !(pxt.appTarget?.runtime?.pureArrayCreateBlocks === false))
-                ? (pxt.Util.rlf(`{id:var}${rawVal}`) || rawVal)
-                : rawVal;
+            let displayVal = rawVal;
+            if (shadowId === "variables_get" && !(pxt.appTarget?.runtime?.pureArrayCreateBlocks === false)) {
+                displayVal = pxt.Util.rlf(`{id:var}${rawVal}`) || rawVal;
+            } else if ((shadowId === "text" || fieldName === "TEXT") && rawVal === "this") {
+                displayVal = pxt.Util.rlf("a text") || "a text";
+            }
             value = document.createTextNode(displayVal)
         }
 
@@ -190,9 +193,13 @@ export function createShadowValue(info: pxtc.BlocksInfo, p: pxt.blocks.BlockPara
     }
     else if (defaultValue) {
         const field = document.createElement("field");
-        field.textContent = (isVariable && !(pxt.appTarget?.runtime?.pureArrayCreateBlocks === false))
-            ? (pxt.Util.rlf(`{id:var}${defaultValue}`) || defaultValue)
-            : defaultValue;
+        if (isVariable && !(pxt.appTarget?.runtime?.pureArrayCreateBlocks === false)) {
+            field.textContent = pxt.Util.rlf(`{id:var}${defaultValue}`) || defaultValue;
+        } else if (isText && defaultValue === "this") {
+            field.textContent = pxt.Util.rlf("a text") || "a text";
+        } else {
+            field.textContent = defaultValue;
+        }
 
         if (isVariable) {
             field.setAttribute("name", "VAR");
@@ -551,7 +558,7 @@ export function mkVariableFieldBlock(type: string, id: string, typeString: strin
     const field = document.createElement("field");
     field.setAttribute("name", "VAR");
     field.id = id;
-    field.setAttribute("variabletype", pxt.Util.htmlEscape(typeString))
+    field.setAttribute("variabletype", typeString)
 
     field.textContent = pxt.Util.htmlEscape(name);
     fieldBlock.appendChild(field);

@@ -1,9 +1,15 @@
 import * as Blockly from "blockly";
 import { ConstantProvider } from "./constants";
 import { isCollapsedInputRow } from "./collapsedInputRow";
+import { renderFunctionPrototypeOutline } from "../functions/functionPrototype";
 
 export class Drawer extends Blockly.zelos.Drawer {
     protected constants_: ConstantProvider;
+
+    override draw(): void {
+        super.draw();
+        renderFunctionPrototypeOutline(this.block_, this.info_, this.constants_);
+    }
 
     drawCollapsedStack_(row: Blockly.blockRendering.Row) {
         // Where to start drawing the notch, which is on the right side in LTR.
